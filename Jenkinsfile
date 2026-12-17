@@ -1,28 +1,26 @@
-// fkmall CI/CD：Gitee(master) → Maven 打包 → Docker 构建并推送(本地 registry) → kubectl set image 滚动更新
-// Jenkins 用法：新建 Pipeline → Definition: Pipeline script from SCM → Script Path: Jenkinsfile
-// 构建时选参数 SERVICE（先试 fkmall-product）
+// fkmall CI/CD：一键全量构建并部署后端服务
+// 流程：拉代码 → mvn package（全量）→ 逐个 docker build & push（本地 registry）→ kubectl set image → rollout
+
+def SERVICES = [
+    'fkmall-auth-server',
+    'fkmall-cart',
+    'fkmall-coupon',
+    'fkmall-member',
+    'fkmall-order',
+    'fkmall-product',
+    'fkmall-search',
+    'fkmall-seckill',
+    'fkmall-third-party',
+    'fkmall-ware',
+    'ruoyi-admin'
+]
+
 pipeline {
     agent any
 
     options {
         buildDiscarder(logRotator(numToKeepStr: '10'))
         disableConcurrentBuilds()
-    }
-
-    parameters {
-        choice(name: 'SERVICE', choices: [
-            'fkmall-product',
-            'fkmall-auth-server',
-            'fkmall-cart',
-            'fkmall-coupon',
-            'fkmall-member',
-            'fkmall-order',
-            'fkmall-search',
-            'fkmall-seckill',
-            'fkmall-third-party',
-            'fkmall-ware',
-            'ruoyi-admin'
-        ], description: '要构建并部署的服务（gateway 镜像里带前端 dist，暂不在本流水线内）')
     }
 
     environment {
@@ -32,27 +30,27 @@ pipeline {
     }
 
     stages {
-        stage('Maven 打包') {
+        stage('Maven 全量打包') {
             steps {
-                script {
-                    def module = params.SERVICE == 'ruoyi-admin' ? ':ruoyi-admin' : ":${params.SERVICE}"
-                    sh "mvn -B -Dmaven.test.skip=true -pl ${module} -am package"
-                }
+                sh 'mvn -B -Dmaven.test.skip=true package'
             }
         }
 
-        stage('Docker 构建并推送') {
+        stage('构建并推送镜像') {
             steps {
                 script {
-                    def svc = params.SERVICE
-                    def jar = svc == 'ruoyi-admin'
-                        ? 'RuoYi/ruoyi-admin/target/ruoyi-admin.jar'
-                        : "${svc}/target/${svc}-0.0.1-SNAPSHOT.jar"
-                    sh """
-                        ls -lh "${jar}"
-                        docker build -f ci/Dockerfile --build-arg JAR_FILE=${jar} -t ${REGISTRY}/${svc}:${TAG} .
-                        docker push ${REGISTRY}/${svc}:${TAG}
-                    """
+                    for (int i = 0; i < SERVICES.size(); i++) {
+                        def svc = SERVICES[i]
+                        def jar = svc == 'ruoyi-admin'
+                            ? 'RuoYi/ruoyi-admin/target/ruoyi-admin.jar'
+                            : "${svc}/target/${svc}-0.0.1-SNAPSHOT.jar"
+                        echo "=== ${svc} -> ${jar}"
+                        sh """
+                            ls -lh "${jar}"
+                            docker build -f ci/Dockerfile --build-arg JAR_FILE=${jar} -t ${REGISTRY}/${svc}:${TAG} .
+                            docker push ${REGISTRY}/${svc}:${TAG}
+                        """
+                    }
                 }
             }
         }
@@ -60,9 +58,14 @@ pipeline {
         stage('部署到 k3s') {
             steps {
                 script {
-                    def svc = params.SERVICE
-                    sh "kubectl -n fkmall set image deploy/${svc} ${svc}=${REGISTRY}/${svc}:${TAG}"
-                    sh "kubectl -n fkmall rollout status deploy/${svc} --timeout=180s"
+                    for (int i = 0; i < SERVICES.size(); i++) {
+                        def svc = SERVICES[i]
+                        sh "kubectl -n fkmall set image deploy/${svc} ${svc}=${REGISTRY}/${svc}:${TAG}"
+                    }
+                    for (int i = 0; i < SERVICES.size(); i++) {
+                        def svc = SERVICES[i]
+                        sh "kubectl -n fkmall rollout status deploy/${svc} --timeout=180s"
+                    }
                 }
             }
         }
