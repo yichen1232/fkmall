@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>fkmall-auth-server</artifactId>
+    <name>fkmall-auth-server</name>
+    <description>方块商城 - 认证服务（登录、注册、社交登录、单点登录）</description>
+
+    <dependencies>
+
+        <!-- 公共模块：nacos 注册/配置、loadbalancer、validation、R、分页工具等都在这里 -->
+        <!-- 认证服务不连数据库，必须把 mybatis-plus 排掉：
+             它会把 spring-boot-starter-jdbc 一起带进来，没有 spring.datasource 配置时
+             DataSourceAutoConfiguration 会直接让服务起不来。
+             依赖顺序紧随其后。 -->
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-jsqlparser</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- ============================================================
+             以下依赖暂时用不上，先整体注释。
+             学到对应章节时把整段注释符拆开即可，坐标都已按
+             Spring Boot 3.3.5 / Spring Cloud 2023.0.3 换好，不用再改版本。
+             ============================================================ -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- ===== 【已启用】Redis：存短信验证码 + 60 秒防重发（单点登录那节还会用它存 session） =====
+             spring.redis.* 是 Boot 2 的前缀；
+             本项目是 Boot 3，正式启用时记得改写成 spring.data.redis.*
+             （参考 fkmall-product/src/main/resources/application.yml 里的注释）。
+        -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- ===== 【已启用】Spring Session：把 session 存进 Redis，实现单点登录 =====
+             认证服务把 LOGIN_USER 写进 session 后，商品/检索等其他服务只要也引了这个依赖、
+             连同一个 Redis、用同一个 Cookie 名和域，就能直接读到同一个 session。
+             坐标没变，版本由 spring-boot-dependencies 3.3.5 管理，不用写 version。
+        -->
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+
+        <!-- ===== 【注释保留】社交登录：微信 OAuth2 回调要用 HTTP 客户端 + JSON 解析 =====
+             参考版本：httpclient 4.5.1 / commons-io 2.6 / gson 2.8.2。
+             这里换成 Boot 3 风格：直接用 spring-boot-starter-web 自带的 RestTemplate 也行，
+             等做社交登录时再定版本，先保留这三个坐标。
+        <dependency>
+            <groupId>org.apache.httpcomponents</groupId>
+            <artifactId>httpclient</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>commons-io</groupId>
+            <artifactId>commons-io</artifactId>
+            <version>2.16.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.google.code.gson</groupId>
+            <artifactId>gson</artifactId>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】Actuator：做健康检查/端点暴露时启用 =====
+             对应配置项是 management.endpoints.web.exposure.include: '*'。
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】Sentinel：认证服务做流控/熔断时启用 =====
+             另有 feign.sentinel.enabled=true 与自定义阻塞返回（fkmallAuthServerSentinelConfig），
+             那两处要等这个依赖打开后再加。
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+        -->
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

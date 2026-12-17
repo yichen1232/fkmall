@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>fkmall-gateway</artifactId>
+    <name>fkmall-gateway</name>
+    <description>方块商城 API 网关</description>
+
+    <dependencies>
+        <!-- 网关基于 WebFlux 响应式栈，不能引入 spring-boot-starter-web，
+             因此本模块不依赖 fkmall-common（common 里带了 web + mybatis-plus + mysql + nacos-config，
+             其中 spring-boot-starter-web 会让网关启动时直接报
+             "Spring MVC found on classpath, which is incompatible with Spring Cloud Gateway" ） -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-gateway</artifactId>
+        </dependency>
+
+        <!-- lb:// 负载均衡 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+
+        <!-- 服务注册/发现 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+
+        <!-- 配置中心：网关不依赖 fkmall-common，nacos-config 要自己引入，
+             否则 spring.config.import 里的 nacos: 前缀没有解析器，配置静默不加载 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
+        <!-- 健康检查等端点 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- Redis（响应式）：后台管理端鉴权用
+             网关注册的是 RuoYi 管理员的 JWT，凭据状态在 Redis 里（login_tokens:<uuid>）。
+             这里必须用 starter-data-redis + WebFlux 自带的 reactor（Boot 会自动装配
+             ReactiveStringRedisTemplate），不要换成阻塞式 RedisTemplate，
+             否则会在事件循环线程里做阻塞 IO，把网关拖死。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+
+        <!-- Sentinel 网关流控（网关不依赖 fkmall-common，所以这两条要单独加）
+             1) spring-cloud-starter-alibaba-sentinel：sentinel 核心
+             2) sentinel-spring-cloud-gateway-adapter：网关专用的适配器，
+                提供 SentinelGatewayFilter / SentinelGatewayBlockExceptionHandler，
+                没有它网关的「路由维度限流」用不了
+             版本都由 spring-cloud-alibaba-dependencies:2023.0.3.4 管理 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alibaba.csp</groupId>
+            <artifactId>sentinel-spring-cloud-gateway-adapter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

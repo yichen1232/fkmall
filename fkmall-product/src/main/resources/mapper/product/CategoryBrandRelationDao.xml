@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.fangkuai.fk.product.dao.CategoryBrandRelationDao">
+
+	<!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.fangkuai.fk.product.entity.CategoryBrandRelationEntity" id="categoryBrandRelationMap">
+        <result property="id" column="id"/>
+        <result property="brandId" column="brand_id"/>
+        <result property="catelogId" column="catelog_id"/>
+        <result property="brandName" column="brand_name"/>
+        <result property="catelogName" column="catelog_name"/>
+    </resultMap>
+    <!-- 表名必须带 pms_ 前缀：实体上是 @TableName("pms_category_brand_relation")，
+         同目录的 AttrDao.xml / AttrAttrgroupRelationDao.xml 也都带前缀。
+         少了前缀 -> 分类改名时这里报 Table 'fk_pms.category_brand_relation' doesn't exist，
+         整个 /product/category/update 事务回滚，分类改名功能直接不可用。 -->
+    <update id="updateCascade">
+        update pms_category_brand_relation set catelog_name = #{name} where catelog_id = #{catId}
+
+    </update>
+
+
+</mapper>

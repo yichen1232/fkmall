@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>fkmall-search</artifactId>
+    <name>fkmall-search</name>
+    <description>方块商城检索服务（Elasticsearch）</description>
+
+    <dependencies>
+        <!-- 公共模块：R / PageUtils / Query / 校验分组 / SkuEsModel -->
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- 检索服务要调商品服务拿 SKU 数据（商品上架时用） -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
+        </dependency>
+
+        <!-- ===== Thymeleaf：检索结果页服务端渲染 =====
+             渲染 list.html 用的就是它。
+             不写 version：由父工程 spring-boot-starter-parent:3.3.5 统一管理（thymeleaf-spring6 3.1.x）。
+             2.1.5.RELEASE 是 javax.servlet 时代的老版本，
+             在 Boot 3（jakarta.*）下会 NoClassDefFoundError，绝对不能照抄。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf</artifactId>
+        </dependency>
+
+        <!-- ===== Spring Session + Redis：检索页要显示登录态 =====
+             spring-session-data-redis 只带来 Spring Session 的 API，
+             RedisConnectionFactory 还得靠 spring-boot-starter-data-redis 的自动装配提供，
+             两个都要引，少一个启动就报 "No qualifying bean of type RedisConnectionFactory"。
+             连接必须和 auth / product 指向同一个 Redis + 同一个 database（本项目统一 db 0）。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

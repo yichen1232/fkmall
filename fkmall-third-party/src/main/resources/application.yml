@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: fkmall-third-party
+  # Nacos 配置中心：Spring Cloud 2021+ 已废弃 bootstrap，必须用 spring.config.import 显式声明
+  # optional: 前缀表示 Nacos 中即使还没有该 dataId 也不报错（配置还没录入时也能启动）
+  config:
+    import:
+      - nacos:fkmall-third-party.yaml
+      # OSS 密钥单独一个 dataId，多个服务可共用（对应 Nacos 里的 oss.yml）
+      - nacos:oss.yml
+      # 短信 AppCode 也单独一个 dataId，跟 oss.yml 同一套思路：
+      # 密钥不进 git，改配置只改 Nacos、重启服务即生效
+      - nacos:sms.yml
+      # 高德地图 Web 服务 key 同样单独一个 dataId（对应 Nacos 里的 amap.yml）
+      #   内容：fkmall.amap.host / fkmall.amap.key / fkmall.amap.secret
+      #   没配也不会启动失败（AmapComponent 里默认值兜底），只是调 /amap/** 会返回
+      #   "高德 Key 未配置：请在 Nacos 的 amap.yml 里填写 fkmall.amap.key"
+      - nacos:amap.yml
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858 账号 sentinel/sentinel
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（购物车 8721、秒杀 8722）
+        port: 8729
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+        # 你自己的 third-party 命名空间，保持不变
+        namespace: 4380e303-f736-4fe8-99e9-b5e842506888
+        # 注意：原来这里的 ext-config 是 Spring Cloud Alibaba 2.x（bootstrap 时代）的写法，
+        # 2023.x 已移除，写了不生效，所以改成在上面 spring.config.import 里多引一个 dataId。
+    # 阿里云 OSS（签名直传用）。
+    # 下面只是占位值：真实密钥放 Nacos 的 oss.yml，导入配置的优先级高于本文件，会自动覆盖。
+    # 本项目用裸 SDK（aliyun-sdk-oss）而不是 alicloud-oss starter，这些属性不会被自动装配，
+    # 由 OssController 用 @Value 手动注入。
+    alicloud:
+      access-key: your-access-key-id
+      secret-key: your-access-key-secret
+      oss:
+        endpoint: oss-cn-beijing.aliyuncs.com
+        bucket: your-bucket-name
+
+server:
+  port: 30000
+
+# 短信验证码相关的配置不在这里了，已挪到 Nacos：
+#   dataId: sms.yml   group: DEFAULT_GROUP   namespace: 4380e303-f736-4fe8-99e9-b5e842506888
+#   内容：
+#     fkmall:
+#       sms:
+#         host: https://wwsms.market.alicloudapi.com
+#         path: /send_sms
+#         app-code: "真实 AppCode"
+#         template-id: wangweisms996
+# 导入的配置优先级高于本文件，所以本地不用再留一份，避免两边不一致时看不出哪份生效。
+# 注意：sms.yml 还没在 Nacos 建好之前启动会报
+#   Could not resolve placeholder 'fkmall.sms.host'
+# 这是预期的 fail-fast，把 Nacos 配置补上再启动即可。
+
+logging:
+  level:
+    com.fangkuai.fk: debug

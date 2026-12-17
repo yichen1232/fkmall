@@ -1,0 +1,85 @@
+spring:
+  application:
+    name: fkmall-ware
+  config:
+    import:
+      - nacos:fkmall-ware.yaml
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858 账号 sentinel/sentinel
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（购物车 8721、秒杀 8722）
+        port: 8726
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://192.168.150.103:3306/fk_wms?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+  # RabbitMQ：锁库存成功后要往 stock-event-exchange 发 stock.locked 消息（延迟解锁用）
+  # 之前这里完全没有配，默认连 localhost:5672，锁库存走到发消息这步必然连接被拒
+  rabbitmq:
+    host: 192.168.150.103
+    port: 5672
+    virtual-host: /
+    username: admin
+    password: admin
+    connection-timeout: 5s
+    # ===== 消息可靠性（库存解锁依赖它）=====
+    # StockReleaseListener 里是【手动 ack】写法（channel.basicAck / basicReject(requeue=true)），
+    # 这里不配 manual 的话容器走默认 AUTO，会在方法返回后自动 ack，
+    # 代码里再手工 ack 就抛 PRECONDITION_FAILED - unknown delivery tag，
+    # 解锁失败的消息也没法重回队列 -> 库存永远解不了锁。
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1                      # 一次只预取 1 条，避免解锁消息全堆在一个消费者手里
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/**/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+  configuration:
+    map-underscore-to-camel-case: true
+
+# ===== Seata 分布式事务（客户端 / RM 参与者）=====
+# 仓储在"提交订单锁库存"里是分支事务的参与者，必须能和 TC 通信，
+# 而且 fk_wms 库必须有 undo_log 表（已经建好了）。
+seata:
+  enabled: true
+  # 事务分组名：必须和下面 vgroup-mapping 的 key 一字不差。
+  # 注意和订单服务用的是不同的分组名，但都映射到服务端的同一个 cluster: default，
+  # 所以它们连的是同一个 TC。
+  tx-service-group: fkmall-ware-tx-group
+  service:
+    vgroup-mapping:
+      fkmall-ware-tx-group: default
+  registry:
+    type: nacos
+    nacos:
+      application: seata-server
+      server-addr: 192.168.150.103:8848
+      group: SEATA_GROUP
+      cluster: default
+  # 2.x 默认开启数据源自动代理，所以 config 里那份手写 DataSourceProxy 已删除
+  # （和自动代理叠加会变成双重代理）。fk_wms 库必须有 undo_log 表，
+  # DDL 见 docker/seata/undo_log.sql。
+  enable-auto-data-source-proxy: true
+
+server:
+  port: 11000

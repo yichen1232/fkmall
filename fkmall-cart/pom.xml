@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>fkmall-cart</artifactId>
+    <name>fkmall-cart</name>
+    <description>方块商城 - 购物车服务（离线购物车 + 在线购物车）</description>
+
+    <dependencies>
+
+        <!-- 公共模块：nacos 注册/配置、loadbalancer、validation、R、分页工具等都在这里 -->
+        <!-- 购物车的数据全部放 Redis，一个表都不查，所以必须把 mybatis-plus 排掉：
+             它会把 spring-boot-starter-jdbc 一起带进来，没有 spring.datasource 配置时
+             DataSourceAutoConfiguration 会让服务直接起不来。
+             依赖顺序同样如此（只排 boot-starter，Boot 3 用 boot3-starter） -->
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-jsqlparser</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- 购物车列表页 cartList.html、加购成功页 success.html 都靠它渲染 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- feign：购物车要远程调商品服务拿 sku 信息、销售属性、最新价格 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <!-- 排除默认的 Lettuce：它底层是 Netty，用堆外内存（direct buffer），
+                 缓存大对象 + 并发访问时容易出现 io.netty.util.internal.OutOfDirectMemoryError。
+                 换成 Jedis 后不再依赖 Netty，从根上避免这类堆外溢出（商品服务也是这么换的）。 -->
+            <exclusions>
+                <exclusion>
+                    <groupId>io.lettuce</groupId>
+                    <artifactId>lettuce-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <!-- 不要写 version：Boot 3.3.5 的 BOM 已锁定到 jedis 5.x -->
+        </dependency>
+
+        <!-- Spring Session：购物车要判断"有没有登录用户"，登录态是认证服务写进 Redis 的。
+             必须和 auth 服务用同一个 Redis database、同一个 Cookie 名和域（见 config/SessionConfig），
+             否则现象是"登录了但购物车还是未登录的那一份"。 -->
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+
+        <!-- 购物车异步编排线程池的 @ConfigurationProperties 提示（MyThreadConfig 会用到） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- ============================================================
+             以下依赖暂时用不上，先整体注释。
+             学到对应章节时拆开注释即可，坐标已按 Spring Boot 3.3.5 /
+             Spring Cloud 2023.0.3 / Alibaba 2023.0.3.4 换好，不用再改版本。
+             ============================================================ -->
+
+        <!-- ===== 【注释保留】Actuator：做健康检查/端点暴露时启用 =====
+             对应配置项是 management.endpoints.web.exposure.include: '*'。
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        -->
+
+        <!-- ===== 【已启用】Sentinel：购物车做流控/熔断 =====
+             1) 坐标由 spring-cloud-alibaba-dependencies:2023.0.3.4 统一管理，不用写 version；
+                实际引进来的是 sentinel 1.8.8 + sentinel-spring-webmvc-v6x-adapter
+                （v6x 就是适配 Spring 6 / jakarta.servlet 的版本，Boot 3 必须用它）。
+             2) 这个 starter 还会顺带带进来 spring-boot-actuator 和 actuator-autoconfigure，
+                所以 application.yml 里的 management.endpoints.web.exposure.include 直接可用，
+                不用再单独加 spring-boot-starter-actuator。 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+
+        <!-- 自定义阻塞返回（限流后返回 R 里的 TO_MANY_REQUEST JSON）在
+             src/main/java/com/fangkuai/fk/cart/config/fkmallCartSentinelConfig.java，
+             配套 yml：spring.cloud.sentinel.transport.dashboard + feign.sentinel.enabled=true -->
+
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

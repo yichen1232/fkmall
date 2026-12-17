@@ -1,0 +1,141 @@
+server:
+  # 端口沿用 25000，本项目其它服务：10000 商品 / 11000 仓储 / 12000 检索 /
+  # 20000 认证 / 30000 第三方 / 40000 购物车 / 9010 订单 / 8000 会员 / 7000 优惠券
+  port: 25000
+spring:
+  application:
+    name: fkmall-seckill
+  # Nacos 配置中心：Spring Cloud 2021+ 已废弃 bootstrap，必须用 spring.config.import 显式声明
+  # optional: 前缀表示 Nacos 里即使还没建这个 dataId 也不报错（秒杀的配置还没录入也能启动）
+  config:
+    import:
+      - nacos:fkmall-seckill.yaml
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+        # namespace 等你在 Nacos 里给秒杀服务建好命名空间再填，格式参考 product 的 application.yml
+
+    # Sentinel 控制台（流控/熔断）
+    sentinel:
+      transport:
+        # 控制台跑在虚拟机上（Docker 容器 fkmall-sentinel，容器内 8858，映射到宿主机 8858）：
+        #   http://192.168.150.103:8858    账号 sentinel / sentinel
+        # 不再用 localhost:8080（那是控制台起在 Windows 本机的写法）
+        dashboard: 192.168.150.103:8858
+        # 【必须手写】注册给控制台的客户端 IP。
+        # 不写的话客户端会自动取本机第一块网卡，这台机器上取到的是 26.81.23.51（VPN/其它虚拟网卡），
+        # 控制台在虚拟机上，根本回连不到这个地址，现象是：
+        #   「控制台左侧能看到服务，但一配规则就推不下来 / 机器列表里 IP 不对」
+        # （xxl-job 执行器踩的是同一个坑）。虚拟机看到的 Windows 宿主 IP 是 192.168.150.1。
+        client-ip: 192.168.150.1
+        # 客户端端口：控制台通过它给服务推规则、拉监控数据。默认 8719。
+        # 本机同时跑多个微服务时必须各不相同，否则第二个服务抢不到端口，
+        # 现象就是「限流不生效 / 控制台左侧看不到这个服务」。
+        # 购物车固定用了 8721，秒杀这里给 8722。
+        port: 8722
+      # 启动就初始化并向 dashboard 注册，不用等第一次请求
+      eager: true
+
+    # Feign 超时。不配的话用的是默认值：连接 10s / 读取 60s。
+    # 秒杀页要远程调优惠券（场次）+ 商品（sku 信息），某个下游卡住时页面会跟着一起卡 60 秒。
+    # 注意 Spring Cloud 2022+ 前缀是 spring.cloud.openfeign.*，
+    # feign.client.config.* 是老写法，在 2023.x 里不生效。
+    openfeign:
+      client:
+        config:
+          default:
+            connect-timeout: 2000
+            read-timeout: 5000
+
+  # Redis：秒杀场次缓存、sku 缓存、秒杀库存（信号量）、下单结果全放这里
+  # Boot 3 用 spring.data.redis.*，spring.redis.* 是 Boot 2 写法，绑不上
+  # 注意 database 必须和其他服务一样是 0，session 才能互相读到
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      # 客户端已换成 Jedis（见 pom 里的 exclude），所以连接池是 jedis.pool.*
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 1000ms
+      # 虚拟机上这个 redis 容器没设密码；如果以后加了，补 password: xxx
+
+  # 单点登录：session 交给 Redis 存（配合启动类上的 @EnableRedisHttpSession）
+  # store-type 只是显式声明用哪种存储，真正的 Cookie 名/域在 config 里配（FKMSESSION / fkmall.com）
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
+      save-mode: on_set_attribute
+
+  # 秒杀成功页 success.html：开发期关掉模板缓存，改完刷新即可看到
+  thymeleaf:
+    cache: false
+
+  # RabbitMQ：秒杀成功后发消息给订单服务异步建单
+  # 虚拟机上的容器见 docker/rabbitmq/docker-compose.yml，管理台 http://192.168.150.103:15672（admin/admin）
+  rabbitmq:
+    host: 192.168.150.103
+    port: 5672
+    virtual-host: /
+    username: admin
+    password: admin
+    connection-timeout: 5s
+
+# 让 feign 也走 Sentinel：远程调优惠券/商品失败、超时或被限流时才降级
+feign:
+  sentinel:
+    enabled: true
+
+# 暴露所有端点（actuator 是 pom 里显式加的 spring-boot-starter-actuator，
+# 不加这个依赖 /actuator/health 会 404，本段配置也就不生效）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+# ===== xxl-job 分布式任务调度（执行器 / executor 端）=====
+# 调度中心（admin）装在虚拟机上，Docker 容器 fkmall-xxl-job-admin：
+#   地址 http://192.168.150.103:8888/xxl-job-admin   默认账号 admin / 123456
+# 秒杀服务是「执行器」：启动后向 admin 注册，admin 到点通过下面的 port 回调本机的 JobHandler
+# （见 com.fangkuai.fk.seckill.scheduled.SeckillScheduled）。
+xxl:
+  job:
+    admin:
+      # 调度中心地址，多个用逗号隔开。注意结尾不要少 /xxl-job-admin
+      addresses: http://192.168.150.103:8888/xxl-job-admin
+    # 和执行器注册用的 token，两边必须一致，admin 端对应配置项是 xxl.job.accessToken。
+    # 现在两边都留空（不校验）；生产环境要填同一个随机串，否则任何人都能往执行器发调度请求。
+    accessToken:
+    executor:
+      # 执行器名字：必须和 admin「执行器管理」里新建的那条一模一样，否则注册不上
+      # （admin 页面 AppName 填 fkmall-seckill-executor，注册方式选「自动注册」）
+      appname: fkmall-seckill-executor
+      # 注册地址留空：用下面 ip:port 自动拼出注册地址
+      address:
+      # 【必须手写】执行器 IP。留空自动取本机第一块网卡，这台机器上取到的是 26.81.23.51
+      # （VPN/其它虚拟网卡的地址），虚拟机的 admin 根本回连不到，现象是：
+      # admin「执行器管理」里能看到机器地址，但任务一触发就报 "Connection refused" 或超时。
+      # Java 服务跑在 Windows 宿主机上，虚拟机看到的宿主 IP 是 192.168.150.1
+      # （和 nginx 里 upstream fkmall_gateway 用的 192.168.150.1:88 是同一个地址）。
+      ip: 192.168.150.1
+      # 执行器内嵌 netty 服务的端口，admin 通过它回调。
+      # 本机跑多个执行器时必须各不相同（25000 是 web 端口，8722 是 sentinel 客户端端口）
+      port: 9999
+      # 执行日志目录（admin 页面「执行日志」看的就是这里的文件）。目录不存在会自动创建
+      logpath: C:/logs/xxl-job/fkmall-seckill
+      # 执行日志保留天数
+      logretentiondays: 30
+
+logging:
+  level:
+    com.fangkuai.fk: debug

@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ruoyi.system.mapper.MallStatMapper">
+
+    <!--
+      会员在 C 端库 fk_ums，商家在若依库 sys_dept —— 两个 schema 在同一个 MySQL 实例上，
+      这里直接用「库名.表名」跨库查询（数据源账号是 root，有权限）。
+    -->
+
+    <select id="countMembers" resultType="long">
+        select count(*) from fk_ums.ums_member
+    </select>
+
+    <select id="countMembersBetween" resultType="long">
+        select count(*)
+          from fk_ums.ums_member
+         where create_time &gt;= #{start}
+           and create_time &lt; #{end}
+    </select>
+
+    <select id="countMembersByLabel" resultType="java.util.Map">
+        select date_format(create_time, #{pattern}) as label,
+               count(*)                             as cnt
+          from fk_ums.ums_member
+         where create_time &gt;= #{start}
+           and create_time &lt; #{end}
+         group by label
+    </select>
+
+    <!--
+      商家 = 「有 merchant 角色账号的部门」。
+      为什么不用 sys_dept 的层级判断：注册商家时会自动建一个部门（见 MerchantController 的注释），
+      部门名可以随便改，但 role_key 是代码里约定的，判它最稳。
+    -->
+    <select id="countMerchants" resultType="long">
+        select count(distinct u.dept_id)
+          from sys_user u
+          join sys_user_role ur on ur.user_id = u.user_id
+          join sys_role r       on r.role_id = ur.role_id
+         where r.role_key = 'merchant'
+           and u.del_flag = '0'
+    </select>
+
+    <select id="countMerchantsBetween" resultType="long">
+        select count(distinct u.dept_id)
+          from sys_user u
+          join sys_user_role ur on ur.user_id = u.user_id
+          join sys_role r       on r.role_id = ur.role_id
+         where r.role_key = 'merchant'
+           and u.del_flag = '0'
+           and u.create_time &gt;= #{start}
+           and u.create_time &lt; #{end}
+    </select>
+
+    <!-- 新增商家按「商家部门」建的时间分桶，不按账号时间：一个商家多个账号时不会重复计数 -->
+    <select id="countMerchantsByLabel" resultType="java.util.Map">
+        select date_format(d.create_time, #{pattern}) as label,
+               count(*)                               as cnt
+          from sys_dept d
+         where d.create_time &gt;= #{start}
+           and d.create_time &lt; #{end}
+           and d.dept_id in (
+                select u.dept_id
+                  from sys_user u
+                  join sys_user_role ur on ur.user_id = u.user_id
+                  join sys_role r       on r.role_id = ur.role_id
+                 where r.role_key = 'merchant'
+                   and u.del_flag = '0'
+           )
+         group by label
+    </select>
+
+</mapper>

@@ -1,0 +1,87 @@
+server:
+  port: 20000
+
+spring:
+  application:
+    name: fkmall-auth-server
+  # Nacos 配置中心：Spring Cloud 2021+ 已废弃 bootstrap，必须用 spring.config.import 显式声明
+  # optional: 前缀表示 Nacos 里即使还没建这个 dataId 也不报错（认证服务的配置还没录入也能启动）
+  config:
+    import:
+      - nacos:fkmall-auth-server.yaml
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858 账号 sentinel/sentinel
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（购物车 8721、秒杀 8722）
+        port: 8728
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+        # namespace 等你在 Nacos 里给认证服务建好命名空间再填，格式参考 product 的 application.yml
+        # namespace: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
+  # thymeleaf 已启用：开发期关掉模板缓存，改完 html 刷新即可看到
+  thymeleaf:
+    cache: false
+
+  # Redis：存短信验证码 + 60 秒防重发；单点登录那节还会用它存 session
+  # Boot 3 用 spring.data.redis.*，spring.redis.* 是 Boot 2 写法，绑不上
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+
+  # 单点登录：session 交给 Redis 存（配合启动类上的 @EnableRedisHttpSession）
+  # store-type 只是显式声明用哪种存储，真正的 Cookie 名/域在 config/SessionConfig 里配
+  session:
+    store-type: redis
+    # 默认就是 on_save + on_set_attribute，所有服务共用一个 Redis database（这里 db 0），
+    # 注意 product / search 等其他服务也必须用同一个 database，否则读不到同一个 session
+    redis:
+      flush-mode: on_save
+      save-mode: on_set_attribute
+
+# 以下是这一节还没用到的配置，等依赖注释打开后再一起启用：
+
+# spring:
+#   session:
+#     store-type: redis        # 单点登录：session 交给 Redis 存（对应 @EnableRedisHttpSession）
+
+# management:
+#   endpoints:
+#     web:
+#       exposure:
+#         include: '*'         # 需要 actuator 依赖
+
+fkmall:
+  auth:
+    base-url: http://auth.fkmall.com
+  # 商城首页域名：登录成功后跳这里
+  mall:
+    base-url: http://fkmall.com
+  # 社交登录：微信开放平台「网站应用」 / QQ 互联
+  # 前置条件（缺一个都登不进真实账号）：
+  #   1) 微信：开放平台网站应用审核通过，拿到 AppID/AppSecret，登记「授权回调域」（必须是备案域名，不能带端口）
+  #   2) QQ ：QQ 互联创建应用审核通过，拿到 APP ID/APP Key，登记回调地址
+  #   3) 平台服务器要能回调到你：本机开发用内网穿透（ngrok / natapp / frp），
+  #      把穿透域名填到下面两个 redirect-uri，并在平台后台登记成同一个地址
+  # app-id / app-secret / app-key 都是敏感配置，正式做法放 Nacos（跟 fkmall.sms 一样）
+  oauth:
+    wechat:
+      app-id: wxdb9a3e51d1eae40f
+      app-secret: 你的微信开放平台AppSecret
+      # 回调固定打到本服务的 /oauth2/{provider}/callback
+      redirect-uri: http://auth.fkmall.com/oauth2/wechat/callback
+    qq:
+      app-id: 你的QQ互联AppID
+      app-key: 你的QQ互联AppKey
+      redirect-uri: http://auth.fkmall.com/oauth2/qq/callback

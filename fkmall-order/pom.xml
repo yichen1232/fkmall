@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>fkmall-order</artifactId>
+    <name>fkmall-order</name>
+    <description>方块商城订单服务</description>
+    <dependencies>
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- RabbitMQ：订单关闭、库存解锁、秒杀下单这些异步场景都靠它
+             版本由 spring-boot-starter-parent 3.3.5 管，不用写 version
+             带进来的是 spring-rabbit（RabbitTemplate / @RabbitListener）+ amqp-client -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.alipay.sdk</groupId>
+            <artifactId>alipay-sdk-java</artifactId>
+            <version>4.34.8.ALL</version>
+        </dependency>
+
+        <!-- 订单确认页 confirm.html 靠它渲染。
+             没有这个 starter，@Controller 返回 "confirm" 时容器里没有 ThymeleafViewResolver，
+             视图解析不到，/toTrade 直接 404，而且日志里看不出是缺依赖。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- Redis：Spring Session 把 session 存这儿（登录态），后面幂等 token / 关单也用。
+             排除默认的 Lettuce、换 Jedis 和购物车保持一致：
+             Lettuce 底层 Netty 用堆外内存，容易 OutOfDirectMemoryError。
+             另外裸的 spring-data-redis 只有 API 没有客户端，也拿不到 Boot 的自动配置，
+             必须用这个 starter 而不是 spring-data-redis。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.lettuce</groupId>
+                    <artifactId>lettuce-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <!-- 不写 version：Boot 3.3.5 的 BOM 已锁定 -->
+        </dependency>
+
+        <!-- Spring Session：@EnableRedisHttpSession 这个注解就在这个包里（spring-session-core 里没有）。
+             要和 auth / cart 保持一致的三样：Cookie 名 FKMSESSION、域 fkmall.com、同一个 Redis database(0)，
+             外加 bean 名 springSessionDefaultRedisSerializer（见 config/FkmallSessionConfig）。 -->
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+
+        <!-- Seata 分布式事务客户端（订单是 TM：提交订单 + 锁库存的全局事务入口）
+             版本由根 pom 的 spring-cloud-alibaba-dependencies:2023.0.3.4 管理，不用写 version；
+             实际带进来的是 org.apache.seata:seata-spring-boot-starter:2.1.0 + spring-boot-starter-aop
+             注意坐标：2.1.0 在 org.apache.seata 下，common 里注释的那份 io.seata:...:2.0.0 是老坐标 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-seata</artifactId>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: fkmall-coupon
+  config:
+    import:
+      - nacos:fkmall-coupon.yaml
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://192.168.150.103:3306/fk_sms?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+  # 登录态在 Redis 里（auth 服务写、各服务读同一份）。
+  # database 必须是 0，和 auth / cart / order / member 保持一致，否则读不到同一个 session。
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      # 客户端换成 Jedis（pom 里排除了 lettuce），所以连接池是 jedis.pool.*
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 1000ms
+  # 登录态交给 Redis 存；Cookie 名/域在 config/FkmallSessionConfig 里配（FKMSESSION / fkmall.com）
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858 账号 sentinel/sentinel
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（购物车 8721、秒杀 8722）
+        port: 8724
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/**/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  port: 7000
+
+# ===== xxl-job 分布式任务调度（执行器 / executor 端）=====
+# 调度中心（admin）装在虚拟机上，Docker 容器 fkmall-xxl-job-admin：
+#   地址 http://192.168.150.103:8888/xxl-job-admin   默认账号 admin / 123456
+# 任务：执行器管理里建 fkmall-coupon-executor（自动注册）→ 任务管理里建
+#       JobHandler = couponAutoPublishJobHandler，Cron = 0 * * * * ?，运行模式 BEAN
+xxl:
+  job:
+    admin:
+      # 多个地址用逗号隔开；结尾不要漏 /xxl-job-admin
+      addresses: http://192.168.150.103:8888/xxl-job-admin
+    # 和执行器注册用的 token，两边必须一致；现在两边都留空（不校验）
+    accessToken:
+    executor:
+      # 必须和 admin「执行器管理」里的 AppName 一模一样，否则注册不上
+      appname: fkmall-coupon-executor
+      address:
+      # 【必须手写】留空会取到 VPN 网卡地址，admin 回连不到
+      ip: 192.168.150.1
+      # 执行器内嵌 netty 端口，本机多个执行器必须不同（7000 是 web 端口，秒杀执行器用 9999）
+      port: 9998
+      # 执行日志目录（admin 页面「执行日志」看的就是这里的文件）
+      logpath: C:/logs/xxl-job/fkmall-coupon
+      logretentiondays: 30

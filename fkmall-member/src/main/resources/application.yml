@@ -1,0 +1,62 @@
+server:
+  port: 8000
+spring:
+  application:
+    name: fkmall-member
+  config:
+    import:
+      - nacos:fkmall-member.yaml
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858 账号 sentinel/sentinel
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（购物车 8721、秒杀 8722）
+        port: 8725
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://192.168.150.103:3306/fk_ums?useUnicode=true&characterEncoding=UTF-8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+  # Redis：Spring Session 把登录态存在这里（配合启动类上的 @EnableRedisHttpSession）。
+  # Boot 3 的前缀是 spring.data.redis.*；database 必须是 0，和 auth / order / cart 一致，
+  # 否则读不到同一份 session，页面就取不到登录用户。
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      # 客户端换成了 Jedis（见 pom 里对 lettuce 的 exclude），所以连接池是 jedis.pool.*
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 1000ms
+  # 登录态交给 Redis 存；真正的 Cookie 名/域在 config/FkmallSessionConfig 里配（FKMSESSION / fkmall.com）
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
+  thymeleaf:
+    # 开发期关缓存，改完模板 Ctrl+F9 + 刷新就生效
+    cache: false
+
+mybatis-plus:
+  mapper-locations: classpath:/mapper/**/*.xml
+  global-config:
+    db-config:
+      id-type: auto
+  configuration:
+    map-underscore-to-camel-case: true
+
+

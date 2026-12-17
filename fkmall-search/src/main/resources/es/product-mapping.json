@@ -1,0 +1,31 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "properties": {
+      "skuId":       { "type": "long" },
+      "spuId":       { "type": "long" },
+      "skuPrice":    { "type": "double" },
+      "skuTitle":    { "type": "text", "analyzer": "ik_max_word" },
+      "skuImg":      { "type": "keyword", "index": false },
+      "saleCount":   { "type": "long" },
+      "hasStock":    { "type": "boolean" },
+      "hotScore":    { "type": "long" },
+      "brandId":     { "type": "long" },
+      "brandName":   { "type": "keyword" },
+      "brandImg":    { "type": "keyword", "index": false },
+      "catalogId":   { "type": "long" },
+      "catalogName": { "type": "keyword" },
+      "attrs": {
+        "type": "nested",
+        "properties": {
+          "attrId":    { "type": "long" },
+          "attrName":  { "type": "keyword" },
+          "attrValue": { "type": "keyword" }
+        }
+      }
+    }
+  }
+}

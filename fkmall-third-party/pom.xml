@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>fkmall-third-party</artifactId>
+    <name>fkmall-third-party</name>
+    <description>方块商城第三方服务（OSS 对象存储、短信等）</description>
+
+    <dependencies>
+        <!-- 公共模块：本模块主要为了用 R（R.ok()）等工具类。
+             这里必须排除 mybatis-plus 和 mysql 驱动：fkmall-common 会把它们传递过来，
+             一旦 spring-boot-starter-jdbc 上了 classpath，Spring Boot 的
+             DataSourceAutoConfiguration 就会去找数据库连接，而本模块不连数据库，
+             启动时会直接报 "Failed to configure a DataSource: 'url' attribute is not specified"。
+              本模块不连数据库，这类排除必须保留。 -->
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-jsqlparser</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.mysql</groupId>
+                    <artifactId>mysql-connector-j</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- ===== 【已启用】阿里云 OSS 对象存储 =====
+              用的是裸 SDK（aliyun-sdk-oss），
+             这里适配成 3.17.4（Boot 3 / Java 17 上避免 javax.xml.bind 相关报错）。
+             注意：fkmall-common 里也声明了同一份，所以其实能传递获得；这里显式再写一次是为了
+              让本模块依赖自解释。以后改版本两处要一起改。 -->
+        <dependency>
+            <groupId>com.aliyun.oss</groupId>
+            <artifactId>aliyun-sdk-oss</artifactId>
+            <version>3.17.4</version>
+        </dependency>
+
+        <!-- ===== 【注释保留】jdom：仅旧版 aliyun-sdk-oss 3.5.0 需要 =====
+             3.17.4 自己依赖 jdom2:2.0.6.1，不需要手动引 jdom:1.1（会和 SDK 内部的 jdom2 撞类）。
+        <dependency>
+            <groupId>org.jdom</groupId>
+            <artifactId>jdom</artifactId>
+            <version>1.1</version>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】spring-boot-configuration-processor =====
+              作用是给 @ConfigurationProperties
+             类生成 IDE 提示用的元数据（编译期，不参与运行）。
+             等你写 SmsComponent（@ConfigurationProperties(prefix = "spring.cloud.alicloud.sms")）
+             那一节再打开。
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
+            <optional>true</optional>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】OpenFeign：本模块是"提供方"，被别人调用，自己用不到 =====
+              旧版本引了 openfeign，但启动类
+             fkmallThirdPartyApplication 并没有开 @EnableFeignClients，属于无用依赖。
+             以后本模块确实需要去调别的服务时再打开。
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】支付宝 SDK：支付功能预留 =====
+             坐标为 com.alipay.sdk:alipay-sdk-java:4.9.28.ALL（2020 年的版本），
+             做支付时建议换成较新的 4.38.x。
+        <dependency>
+            <groupId>com.alipay.sdk</groupId>
+            <artifactId>alipay-sdk-java</artifactId>
+            <version>4.9.28.ALL</version>
+        </dependency>
+        -->
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

@@ -1,0 +1,90 @@
+server:
+  port: 40000
+
+spring:
+  application:
+    name: fkmall-cart
+  # Nacos 配置中心：Spring Cloud 2021+ 已废弃 bootstrap，必须用 spring.config.import 显式声明
+  # optional: 前缀表示 Nacos 里即使还没建这个 dataId 也不报错（购物车的配置还没录入也能启动）
+  config:
+    import:
+      - nacos:fkmall-cart.yaml
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+        # namespace 等你在 Nacos 里给购物车服务建好命名空间再填，格式参考 product 的 application.yml
+        # namespace: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+
+    # Sentinel 控制台（流控/熔断）
+    sentinel:
+      transport:
+        # 控制台已迁到虚拟机（原先在 Windows 本机 localhost:8080）
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址（26.81.23.51），控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：dashboard 通过它给服务推规则、拉监控数据。默认 8719。
+        # 本机同时跑多个微服务时必须各不相同，否则第二个服务抢不到端口，
+        # 现象就是「限流不生效 / dashboard 左侧看不到这个服务」。
+        # 购物车固定 8721，秒杀 8722，其余见各服务 yml。
+        port: 8721
+      # 启动就初始化并向 dashboard 注册，不用等第一次请求
+      eager: true
+
+  # Redis：购物车数据（Redis Hash）全放这里
+  # Boot 3 用 spring.data.redis.*，spring.redis.* 是 Boot 2 写法，绑不上
+  # 注意 database 必须和其他服务一样是 0，session 才能互相读到
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+      # 客户端已换成 Jedis（见 pom 里的 exclude），所以连接池是 jedis.pool.*
+      jedis:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: 1000ms
+      # 虚拟机上这个 redis 容器没设密码；如果以后加了，补 password: xxx
+
+  # 单点登录：session 交给 Redis 存（配合启动类上的 @EnableRedisHttpSession）
+  # store-type 只是显式声明用哪种存储，真正的 Cookie 名/域在 config/fklSessionConfig 里配
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
+      save-mode: on_set_attribute
+
+  # 开发期关掉模板缓存，改完 cartList.html 刷新即可看到
+  thymeleaf:
+    cache: false
+
+# 让 feign 也走 Sentinel：购物车远程调商品服务失败/超时/被限流时才降级
+feign:
+  sentinel:
+    enabled: true
+
+# 暴露所有端点（actuator 是 sentinel starter 顺带带进来的，不用单独加依赖）
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+
+logging:
+  level:
+    com.fangkuai.fk: debug
+
+# 购物车异步编排线程池参数（config/MyThreadConfig 里的 ThreadPoolExecutor 读它）
+# 键名要和 ThreadPoolConfigProperties 上的 @ConfigurationProperties(prefix = "fkmall.thread") 一致
+fkmall:
+  thread:
+    core-size: 20
+    max-size: 200
+    keep-alive-time: 10
+
+# 短信/OSS 之类的账号密钥，正式做法放 Nacos

@@ -1,0 +1,228 @@
+spring:
+  application:
+    name: fkmall-gateway
+  # Nacos 配置中心：环境相关配置从 fkmall 命名空间的 fkmall-gateway.yaml 读取（网关不依赖 fkmall-common，nacos-config 依赖单独引入）
+  config:
+    import:
+      - nacos:fkmall-gateway.yaml
+  # Redis（响应式）：AdminAuthGatewayFilter 用它校验后台管理员 token
+  #   RuoYi 登录后把登录态写在 login_tokens:<uuid>，网关只读这个 key 判断管理员是否真的登录着。
+  #   database 必须和 ruoyi-admin 一致（都是 0），否则查不到 key，后台请求会全部 401。
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858 账号 sentinel/sentinel
+    # 网关走的是「网关流控」：资源名是路由 id（product_route / seckill_host_route ...），
+    # 在控制台里按路由维度配限流规则
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（购物车 8721、秒杀 8722）
+        port: 8719
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        namespace: b5d62415-0dea-4747-a65d-874cc6203bf2
+    gateway:
+      # 前端统一访问 http://localhost:88/api/xxx/**，网关去掉 /api 前缀后转发给对应微服务
+      routes:
+        # ============ 域名路由（按 Host 头分发） ============
+        # 检索域名：search.fkmall.work → 检索服务。
+        # 必须排在下面的通用域名路由之前，否则会被 **.fkmall.work 抢走。
+        - id: search_host_route
+          uri: lb://fkmall-search
+          predicates:
+            - Host=search.fkmall.work
+          order: -1
+
+        # ============ 接口路由（按 Path 分发，剥掉 /api 前缀） ============
+        # 统一 order: -100：必须排在下面那些 Host 路由（-1 / 0 / 100）前面。
+        # 否则在 search.fkmall.work、item.fkmall.work 这些域名下打开前端时，
+        # 页面里发出去的 /api/** 会被 Host 路由抢走（Host 路由不剥 /api 前缀）→ 404/503。
+        - id: product_route
+          uri: lb://fkmall-product
+          predicates:
+            - Path=/api/product/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 首页分类（IndexController 的 /index/catalog.json），Vue 首页直接调它
+        - id: index_route
+          uri: lb://fkmall-product
+          predicates:
+            - Path=/api/index/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 检索：Vue 的搜索页走 /api/search/web/list（老页面是按 search.fkmall.work 域名进的）
+        - id: search_api_route
+          uri: lb://fkmall-search
+          predicates:
+            - Path=/api/search/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 认证：/api/auth/web/login|register|me|logout（老页面是 auth.fkmall.work 的表单登录）
+        - id: auth_api_route
+          uri: lb://fkmall-auth-server
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 购物车：/api/cart/web/**
+        - id: cart_api_route
+          uri: lb://fkmall-cart
+          predicates:
+            - Path=/api/cart/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 秒杀：/api/seckill/getCurrentSeckillSkus、/api/seckill/seckill/web/kill
+        # 注意：秒杀服务的两个 Controller 映射不对称 ——
+        #   SeckillController    : /getCurrentSeckillSkus、/kill、/sku/seckill/{skuId}
+        #   WebSeckillController : /seckill/web/kill、/seckill/web/warm
+        # 所以这里剥掉的是 /api/seckill（不是 /api），/api/seckill/xxx 才会落到 /xxx。
+        - id: seckill_api_route
+          uri: lb://fkmall-seckill
+          predicates:
+            - Path=/api/seckill/**
+          filters:
+            - RewritePath=/api/seckill/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        - id: coupon_route
+          uri: lb://fkmall-coupon
+          predicates:
+            - Path=/api/coupon/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        - id: member_route
+          uri: lb://fkmall-member
+          predicates:
+            - Path=/api/member/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        - id: order_route
+          uri: lb://fkmall-order
+          predicates:
+            - Path=/api/order/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        - id: ware_route
+          uri: lb://fkmall-ware
+          predicates:
+            - Path=/api/ware/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 第三方服务：OSS 签名直传、短信。
+        # 注意这里剥掉的是 /api/thirdparty/ 而不是 /api/：OssController 的路径是 /oss/policy，不带 thirdparty 前缀。
+        - id: third_party_route
+          uri: lb://fkmall-third-party
+          predicates:
+            - Path=/api/thirdparty/**
+          filters:
+            - RewritePath=/api/thirdparty/(?<segment>/?.*),/$\{segment}
+          order: -100
+
+        # 若依后台（已注册到 Nacos，服务名 ruoyi-admin，走注册中心负载均衡）
+        # http://localhost:88/api/system/user/list -> http://ruoyi-admin/system/user/list
+        # order 比上面的具体路由大一点：它是 /api/** 兜底，不能抢上面那些
+        - id: admin_route
+          uri: lb://ruoyi-admin
+          predicates:
+            - Path=/api/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -50
+
+        # 认证域名：auth.fkmall.work → 认证服务（登录页 /login.html、注册页 /reg.html 都在这里）
+        # 注意不写 order，默认 0，排在下面 order:100 的商品域名路由之前
+        - id: auth_host_route
+          uri: lb://fkmall-auth-server
+          predicates:
+            - Host=auth.fkmall.work
+
+        # 购物车域名：cart.fkmall.work → 购物车服务（/cart.html、/addToCart、/static/cart/** 里的静态资源由 nginx 返回）
+        # 不写 order，默认 0 即可：Host 谓词互不重叠，和下面的 product_host_route(order:100) 不会抢
+        - id: cart_host_route
+          uri: lb://fkmall-cart
+          predicates:
+            - Host=cart.fkmall.work
+
+        # 订单域名：order.fkmall.work → 订单服务（确认页 /toTrade、支付页 /pay.html 都在这儿）
+        # 和 cart 同理，不写 order，默认 0 就排在 product_host_route(order:100) 前面。
+        # 少了这条，order.fkmall.work 匹配不上任何路由（Host=fkmall.work 不匹配子域），网关直接 404。
+        - id: order_host_route
+          uri: lb://fkmall-order
+          predicates:
+            - Host=order.fkmall.work
+
+        # 会员域名：member.fkmall.work → 会员服务（我的订单页 /memberOrder.html 在这里）
+        # 少了这条，member.fkmall.work 匹配不上任何路由，网关直接 404，
+        # 而且 nginx 的 server_name 里也必须写上这个域名。
+        - id: member_host_route
+          uri: lb://fkmall-member
+          predicates:
+            - Host=member.fkmall.work
+
+        # 秒杀域名：seckill.fkmall.work → 秒杀服务
+        # （/getCurrentSeckillSkus、/sku/seckill/{skuId}、/kill 这些接口都在秒杀服务里）
+        # 和 cart/order/member 同理，不写 order，默认 0 就排在 product_host_route(order:100) 前面。
+        # 少了这条，seckill.fkmall.work 匹配不上任何路由，网关直接 404；
+        # 另外 nginx 的 server_name 和 Windows 的 hosts 里也必须写上这个域名。
+        - id: seckill_host_route
+          uri: lb://fkmall-seckill
+          predicates:
+            - Host=seckill.fkmall.work
+
+        # ============ 通用域名路由：fkmall.work 及其所有子域 → 商品服务 ============
+        # 用途：商城首页 (/)、商品详情页 (/item.html)、页面静态资源 (/index/css/**) 都由
+        - id: product_host_route
+          uri: lb://fkmall-product
+          predicates:
+            - Host=fkmall.work,item.fkmall.work
+          order: 100
+
+
+server:
+  port: 88
+
+# ============ 前端（Vue）托管 ============
+# Thymeleaf 模板删掉以后，页面全部由 fk-vue 渲染：
+#   nginx:80 → 网关:88 → 网关直接把 fk-vue/dist 返回给浏览器（/api/** 照旧走上面的路由）
+#   http://fkmall.work/、http://item.fkmall.work/3.html、http://auth.fkmall.work/login.html
+#   打开的其实都是同一个 SPA，路径再由 vue-router 按老地址匹配。
+# dist-dir 留空 = 在启动目录附近自动找（fk-vue/dist、../fk-vue/dist、../../fk-vue/dist），
+# 也可以写绝对路径，例如 D:/xxx/fk-vue-test/fk-vue/dist。
+# 前端改完 npm run build 后刷新浏览器即可，不用重启网关；没 build 过则自动退化成老路由（不会 500）。
+fkmall:
+  web:
+    dist-dir: ""
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'

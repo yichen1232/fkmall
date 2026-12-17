@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+    <artifactId>fkmall-member</artifactId>
+    <name>fkmall-member</name>
+    <description>方块商城 </description>
+    <dependencies>
+        <!-- 依赖方块商城公共模块 -->
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+        </dependency>
+        <!-- Redis：Spring Session 把登录态存在 Redis 里。
+             必须用 starter 而不是裸的 spring-data-redis：后者只有 API 没有客户端，
+             也拿不到 Boot 的自动配置。Lettuce 排除换 Jedis，和 order / cart 保持一致。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <exclusions>
+                <exclusion>
+                    <groupId>io.lettuce</groupId>
+                    <artifactId>lettuce-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+        </dependency>
+        <!-- Spring Session：@EnableRedisHttpSession 在这个包里（spring-session-core 里没有这个注解） -->
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+        <!-- Thymeleaf：MemberWebController#memberOrderPage 返回 "orderList" 视图，
+             没有这个 starter 就找不到模板引擎，访问 /memberOrder.html 直接 500 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <!-- 【别再把它加回来】fkmall-order 不能作为 member 的 compile 依赖。
+             一旦依赖它，会把 order 整套技术栈拖进会员服务：spring-boot-starter-amqp、
+             spring-cloud-starter-alibaba-seata、seata-all、支付宝 SDK……
+             结果 member 启动时 Seata 的 globalTransactionScanner 被自动装配，
+             而 member 的 yml 里没有 tx-service-group，直接启动失败：
+               ConfigNotFoundException: service.vgroupMapping.default_tx_group is required
+             会员要调订单服务用 OpenFeign 就够了（feign/OrderFeignService 里的 @FeignClient("fkmall-order")）。
+             同理，member 也不该有 spring-rabbit / 订单的 @RabbitListener（那是 order 的活）。 -->
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

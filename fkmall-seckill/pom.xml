@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>fkmall-seckill</artifactId>
+    <name>fkmall-seckill</name>
+    <description>方块商城 - 秒杀服务（秒杀活动缓存 + 限流 + 异步下单）</description>
+
+    <dependencies>
+
+        <!-- 公共模块：nacos 注册/配置、loadbalancer、validation、R、分页工具等都在这里 -->
+        <!-- 秒杀服务一个表都不查（活动数据远程调优惠券服务拿，库存/结果全放 Redis），
+             所以必须把 mybatis-plus 排掉：它会把 spring-boot-starter-jdbc 一起带进来，
+             没有 spring.datasource 配置时 DataSourceAutoConfiguration 会让服务直接起不来。
+             排法和购物车一致（Boot 3 里的 starter 是 boot3-starter） -->
+        <dependency>
+            <groupId>com.fangkuai.fk</groupId>
+            <artifactId>fkmall-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>com.baomidou</groupId>
+                    <artifactId>mybatis-plus-jsqlparser</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- 秒杀成功页 success.html（/kill 抢到之后跳这里）靠它渲染 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+
+        <!-- feign：秒杀要远程调优惠券服务拿秒杀场次/关联 sku，
+             调商品服务拿 sku 名称、价格、图片，调会员服务拿收货地址 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
+        <!-- Redis：秒杀场次和 sku 的缓存、秒杀库存（信号量）、下单结果都放这里 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+            <!-- 排除默认的 Lettuce：它底层是 Netty，用堆外内存（direct buffer），
+                 缓存大对象 + 并发访问时容易出现 OutOfDirectMemoryError。
+                 换成 Jedis 后不再依赖 Netty，从根上避免这类堆外溢出（商品/购物车/订单也是这么换的） -->
+            <exclusions>
+                <exclusion>
+                    <groupId>io.lettuce</groupId>
+                    <artifactId>lettuce-core</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>redis.clients</groupId>
+            <artifactId>jedis</artifactId>
+            <!-- 不要写 version：Boot 3.3.5 的 BOM 已锁定到 jedis 5.x -->
+        </dependency>
+
+        <!-- Spring Session：秒杀要判断"当前下单的是哪个登录用户"，登录态是认证服务写进 Redis 的。
+             必须和 auth / cart / order 用同一个 Redis database、同一个 Cookie 名（FKMSESSION），
+             否则现象是"明明登录了，秒杀却一直提示未登录"。 -->
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+
+        <!-- RabbitMQ：秒杀成功后不立刻建单，而是发一条消息给订单服务异步创建秒杀单
+             （order-event-exchange / order.seckill.order → order.seckill.order.queue，
+              订单服务那边的 OrderSeckillListener 已经在了） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
+
+        <!-- Redisson：秒杀限流用分布式信号量 RSemaphore。
+             用裸 redisson 而不是 redisson-spring-boot-starter：
+             starter 会接管 Spring Data 的 RedisConnectionFactory，把上面配好的 Jedis 挤掉。
+             version 必须写：redisson 不在 Spring Boot 的 BOM 里。3.52.0 和商品服务保持一致。 -->
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson</artifactId>
+            <version>3.52.0</version>
+        </dependency>
+
+        <!-- Sentinel：秒杀做流控/熔断（限流后返回 R 里的 TO_MANY_REQUEST）。
+             1) 坐标由 spring-cloud-alibaba-dependencies:2023.0.3.4 统一管理，不用写 version；
+                实际引进来的是 sentinel 1.8.8 + sentinel-spring-webmvc-v6x-adapter
+                （v6x 就是适配 Spring 6 / jakarta.servlet 的版本，Boot 3 必须用它）。
+             2) 这个 starter 还会顺带带进来 spring-boot-actuator，
+                所以 application.yml 里的 management.endpoints.web.exposure.include 直接可用。 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+
+        <!-- Actuator：/actuator/health、/actuator/sentinel 这些端点靠它，
+             配合 yml 里的 management.endpoints.web.exposure.include。
+             注意：spring-cloud-starter-alibaba-sentinel 并不会把 actuator-autoconfigure 带进来
+             （实测依赖树里连 actuator 都没有），不显式加这个依赖，
+             /actuator/health 直接 404，yml 里的 management.* 全是死配置。 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+
+        <!-- xxl-job 分布式任务调度的「执行器」端（秒杀场次预热这种定时任务交给它调度，
+             不再用 Spring 的 @Scheduled）
+             版本选 2.4.2 而不是 3.x，原因是虚拟机的 MySQL 是 5.7.44：
+               3.0.0 起官方镜像里的 MySQL 驱动升到 9.x，只支持 MySQL 8+，连 5.7 会握手失败；
+               2.4.2 的镜像是驱动 8.0.x，5.7 正常。3.x 的建表脚本也和 2.x 不兼容，不能混用。
+             2.4.2 的 core 里没有 javax 注解引用（用 javap 查过常量池），所以在 Spring Boot 3 下能用。 -->
+        <dependency>
+            <groupId>com.xuxueli</groupId>
+            <artifactId>xxl-job-core</artifactId>
+            <version>2.4.2</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-devtools</artifactId>
+            <scope>runtime</scope>
+            <optional>true</optional>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-core</artifactId>
+            <version>3.5.15</version>
+            <scope>compile</scope>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+</project>

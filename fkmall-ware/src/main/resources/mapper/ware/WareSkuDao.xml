@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.fangkuai.fk.ware.dao.WareSkuDao">
+
+	<!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.fangkuai.fk.ware.entity.WareSkuEntity" id="wareSkuMap">
+        <result property="id" column="id"/>
+        <result property="skuId" column="sku_id"/>
+        <result property="wareId" column="ware_id"/>
+        <result property="stock" column="stock"/>
+        <result property="skuName" column="sku_name"/>
+        <result property="stockLocked" column="stock_locked"/>
+    </resultMap>
+    <update id="addStock">
+        update wms_ware_sku set stock = stock + #{skuNum} where sku_id = #{skuId} and ware_id = #{wareId}
+    </update>
+    <update id="lockSkuStock">
+        update wms_ware_sku set stock_locked = stock_locked + #{num}
+            where sku_id = #{skuId} and ware_id  = #{wareId} and stock - stock_locked >= #{num}
+
+    </update>
+    <!--
+        解锁库存
+        注意 where 里加了 stock_locked >= #{num}：
+        原来只有 sku_id + ware_id 条件，只要消息重复投递（或锁早已被别处释放）
+        就会继续往下减，stock_locked 会变成负数（实测出现过 -6）。
+        加了这个条件后，多减一次会因为找不到满足条件的行而"什么都不改"，
+        从数据库层兜住负数。锁不了 stock_locked 那几行的写操作是幂等的。
+    -->
+    <update id="unLockStock">
+        update wms_ware_sku set stock_locked = stock_locked - #{num}
+            where sku_id = #{skuId} and ware_id  = #{wareId} and stock_locked >= #{num}
+    </update>
+    <select id="listWareIdHasSKuStock" parameterType="java.lang.Long" resultType="java.lang.Long">
+        select ware_id from wms_ware_sku where sku_id = #{skuId} and stock - stock_locked > 0
+    </select>
+
+
+</mapper>

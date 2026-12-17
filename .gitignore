@@ -1,0 +1,29 @@
+# Maven build output
+target/
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# IDE metadata
+.idea/
+*.iml
+
+# Local environment files
+*.log
+*.local
+
+# Maven Release Plugin files
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+
+# Maven Wrapper
+**/mvnw
+**/mvnw.cmd
+**/.mvn
+
+# Docker 本地运行环境：nginx 配置 + 前端静态资源（22MB / 1224 个文件）
+# 这类东西只在本地和虚拟机上有意义，不值得入库；改动请直接同步到虚拟机的 /mydata/nginx
+docker/

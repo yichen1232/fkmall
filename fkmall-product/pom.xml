@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>com.fangkuai.fk</groupId>
+		<artifactId>fkmall</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+	<artifactId>fkmall-product</artifactId>
+	<name>fkmall-product</name>
+	<description>方块商城商品服务</description>
+	<dependencies>
+		<!-- 公共模块：R / PageUtils / Query / 校验分组 -->
+		<dependency>
+			<groupId>com.fangkuai.fk</groupId>
+			<artifactId>fkmall-common</artifactId>
+			<version>0.0.1-SNAPSHOT</version>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.cloud</groupId>
+			<artifactId>spring-cloud-starter-openfeign</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-thymeleaf</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-devtools</artifactId>
+			<optional>true</optional>
+		</dependency>
+
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+			<!-- 排除默认的 Lettuce：它底层是 Netty，使用堆外内存（direct buffer），
+			     缓存大对象 + 并发访问时容易出现 io.netty.util.internal.OutOfDirectMemoryError。
+			     换成 Jedis 后不再依赖 Netty，从根上避免这类堆外溢出。 -->
+			<exclusions>
+				<exclusion>
+					<groupId>io.lettuce</groupId>
+					<artifactId>lettuce-core</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
+		<!-- ===== Seata 分布式事务客户端（商品服务是 TM：保存商品的全局事务入口）=====
+		     为什么商品服务需要它：saveSpuInfo() 一个方法里会写 pms 库的 7 张表
+		     （spu / spu_desc / spu_images / attr_value / sku / sku_images / sku_sale_attr_value），
+		     同时还要远程调 coupon 服务写 sms 库的 3 张表（spu_bounds / sku_ladder / sku_full_reduction / member_price）。
+		     本地 @Transactional 只能回滚 pms 这边，coupon 那边已经提交的数据回不掉 ——
+		     所以入口要标 @GlobalTransactional，让 TC 统一协调。
+		     实际带进来的是 org.apache.seata:seata-spring-boot-starter:2.1.0 + spring-boot-starter-aop
+		     （aop 是 @GlobalTransactional 代理所必需的，别自己去掉）。 -->
+		<dependency>
+			<groupId>com.alibaba.cloud</groupId>
+			<artifactId>spring-cloud-starter-alibaba-seata</artifactId>
+		</dependency>
+
+		<dependency>
+			<groupId>redis.clients</groupId>
+			<artifactId>jedis</artifactId>
+			<!-- 不要写 version：Boot 3.3.5 的 BOM 已锁定到 jedis 5.x，
+				     3.x 版本号与 Spring Data Redis 3.3.5 不兼容 -->
+		</dependency>
+
+		<!-- Spring Session：单点登录。
+		     认证服务把登录态写进 Redis 的 session 后，商品服务靠它读到同一个 session，
+		     这样 fkmall.com 首页上的「你好，请登录」才会变成「欢迎, xxx」。
+		     必须和 auth 服务用同一个 Redis database、同一个 Cookie 名和域，
+		     否则现象是「登录了但首页还是未登录」。 -->
+		<dependency>
+			<groupId>org.springframework.session</groupId>
+			<artifactId>spring-session-data-redis</artifactId>
+		</dependency>
+
+		<!-- Redisson：分布式锁。
+		     用裸 redisson 而不是 redisson-spring-boot-starter：
+		     starter 会接管 Spring Data 的 RedisConnectionFactory，把上面配好的 Jedis 挤掉。
+		     version 必须写：redisson 不在 Spring Boot 的 BOM 里。
+			     3.52.0 是 3.x 的最后一个版本，API 与示例一致；3.12.0 太老，JDK 21 上不安全。 -->
+		<dependency>
+			<groupId>org.redisson</groupId>
+			<artifactId>redisson</artifactId>
+			<version>3.52.0</version>
+		</dependency>
+<!--		<dependency>-->
+<!--			<groupId>com.aliyun</groupId>-->
+<!--			<artifactId>alibabacloud-oss-v2</artifactId>-->
+<!--			<version>0.5.1</version>-->
+<!--		</dependency>-->
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-context</artifactId>
+        </dependency>
+    </dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

@@ -1,0 +1,189 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.fangkuai.fk</groupId>
+        <artifactId>fkmall</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>fkmall-common</artifactId>
+    <name>fkmall-common</name>
+    <description>方块商城每一个微服务公共的依赖、bean、工具类</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- mybatis-plus（Spring Boot 3 专用 starter） -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+        </dependency>
+
+        <!-- 3.5.9 起分页插件 PaginationInnerInterceptor 被拆到该模块 -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-jsqlparser</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- 校验注解（Spring Boot 3 用 jakarta 命名空间） -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-lang3</artifactId>
+        </dependency>
+
+        <!-- MySQL 驱动，运行时加载 -->
+        <dependency>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <!--   spring cloud alibaba     -->
+        <!-- 服务注册/发现 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
+        </dependency>
+
+        <!-- 配置中心 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
+        </dependency>
+
+        <!-- 负载均衡 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-loadbalancer</artifactId>
+        </dependency>
+
+        <!-- ============================================================
+             以下依赖已按本项目技术栈挑出并适配：
+                 Spring Boot 3.3.5 / Java 17 / Spring Cloud 2023.0.3 / Alibaba 2023.0.3.4
+             约定：暂未启用的依赖先用注释包起来。
+             以下老坐标本项目不需要（Boot 3 的 starter 与 jakarta 命名空间已覆盖）：
+             javax.servlet-api、javax.validation:validation-api、jetty-util、commons-lang 2.6、
+             httpclient 4.2.1、mysql-connector-java 8.0.17。
+             ============================================================ -->
+
+        <dependency>
+            <groupId>com.aliyun.oss</groupId>
+            <artifactId>aliyun-sdk-oss</artifactId>
+            <version>3.17.4</version>
+        </dependency>
+        <!-- ===== 【已移除】javax.validation:validation-api:2.0.1 =====
+             这个老坐标（Java EE / Spring Boot 2 时代）只是"能让代码编译过"，运行时根本不生效：
+             Spring Boot 3 走 jakarta 命名空间，Hibernate Validator 7 只认 jakarta.validation.*。
+             留着它的副作用很坑 —— @ListValue、@NotBlank(groups=...) 写得好好的，编译通过、
+             启动正常，但校验就是不触发，只有把注解换成 jakarta 才能生效。
+             现在 common/valid 和 BrandEntity 都已迁到 jakarta，
+             校验能力由上面的 spring-boot-starter-validation 提供，不需要再引这个。
+        -->
+        <!--
+        <dependency>
+            <groupId>javax.validation</groupId>
+            <artifactId>validation-api</artifactId>
+            <version>2.0.1.Final</version>
+            <scope>compile</scope>
+        </dependency>
+        -->
+        <dependency>
+            <groupId>com.alibaba</groupId>
+            <artifactId>fastjson</artifactId>
+            <version>1.2.84</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <!-- ===== 【注释保留】jdom：只为配 aliyun-sdk-oss 3.5.0 才需要 =====
+             旧版为配 aliyun-sdk-oss 3.5.0 手动加过 org.jdom:jdom:1.1。
+             3.17.4 的 pom 自己依赖的是 org.jdom:jdom2:2.0.6.1，
+             再手动引 1.1 会和 SDK 内部的 jdom2 撞在同一批类上，所以本项目不需要。
+        <dependency>
+            <groupId>org.jdom</groupId>
+            <artifactId>jdom</artifactId>
+            <version>1.1</version>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】fastjson：JWT / Redis 缓存预留 =====
+             旧实现用的是 com.alibaba:fastjson:1.2.15。
+             fastjson 1.x 有反序列化漏洞，这里换成官方继任者 fastjson2。
+             注意包名变了：com.alibaba.fastjson2.JSON（1.x 是 com.alibaba.fastjson.JSON），
+              注意包名和 1.x 不同，import 要跟着改。
+        <dependency>
+            <groupId>com.alibaba.fastjson2</groupId>
+            <artifactId>fastjson2</artifactId>
+            <version>2.0.57</version>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】Actuator：服务健康检查 / 监控预留 =====
+              健康检查端点用它。
+             版本由 spring-boot-starter-parent 3.3.5 统一管理，不用写 version。
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        -->
+
+        <!-- ===== Sentinel：流量哨兵 / 限流 / 熔断 =====
+             放在 common 里，所有依赖 fkmall-common 的微服务（商品/仓储/订单/优惠券/会员/
+             认证/购物车/检索/第三方/秒杀）就都自动带上了，不用每个模块各加一遍
+              （统一加在 common，避免各模块重复）。
+             版本由 spring-cloud-alibaba-dependencies:2023.0.3.4 管理，不用写 version；
+             实际带进来的是 sentinel-core 1.8.8 + sentinel-spring-webmvc-v6x-adapter
+             （v6x 是适配 Spring 6 / jakarta.servlet 的版本，Boot 3 必须用它）。
+             注意：这个 starter 不会带 actuator-autoconfigure，
+             要用 /actuator/health 之类的端点的服务，自己再显式加 spring-boot-starter-actuator。 -->
+        <dependency>
+            <groupId>com.alibaba.cloud</groupId>
+            <artifactId>spring-cloud-starter-alibaba-sentinel</artifactId>
+        </dependency>
+
+        <!-- ===== 【注释保留】Seata：分布式事务 @GlobalTransactional 预留 =====
+              旧写法是 io.seata:seata-all:0.9.0，
+             那是 2019 年的版本，且 Boot 3 下要改成 starter 形式，
+             这里给等价的新坐标，替换掉 seata-all:0.9.0 那条老写法。
+        <dependency>
+            <groupId>io.seata</groupId>
+            <artifactId>seata-spring-boot-starter</artifactId>
+            <version>2.0.0</version>
+        </dependency>
+        -->
+
+        <!-- ===== 【注释保留】链路追踪：sleuth + zipkin 在 2023.x 已被移除 =====
+              旧的 spring-cloud-starter-sleuth（已注释掉）
+             和 spring-cloud-starter-zipkin。这两个在 Spring Cloud 2023.x 里都不存在了：
+             sleuth 被 Micrometer Tracing 取代，zipkin 的 starter 被移除、改为只引 reporter。
+             真做到那一节时用下面两个替代，版本分别由 Boot 3.3.5 引入的
+             micrometer-tracing-bom:1.3.5 和 zipkin-reporter-bom:3.4.2 管理，不用写 version。
+        <dependency>
+            <groupId>io.micrometer</groupId>
+            <artifactId>micrometer-tracing-bridge-brave</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.zipkin.reporter2</groupId>
+            <artifactId>zipkin-reporter-brave</artifactId>
+        </dependency>
+        -->
+    </dependencies>
+
+</project>
