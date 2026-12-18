@@ -157,7 +157,7 @@ export async function submitOrder(payload: SubmitOrderPayload): Promise<SubmitOr
 
   const code = data?.code ?? 0
   if (code !== 0) {
-    throw new Error(data?.msg || `下单失败（code=${code}）`)
+    throw new Error(data?.msg || '下单失败，请稍后重试')
   }
 
   return {

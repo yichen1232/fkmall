@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 
 import { getSpuComments } from '@/api/item'
 import type { AttrGroup, CommentSummary, SpuComment, SpuDesc } from '@/types/item'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 详情页左列的 tab 区（版式对齐京东：买家评价 / 规格参数 / 图文详情 / 售后保障）
@@ -69,7 +70,7 @@ async function loadComments(page = 1) {
     commentPage.value = result.page.currPage || page
     totalPages.value = result.page.totalPage ?? 0
   } catch (e) {
-    commentError.value = e instanceof Error ? e.message : '加载评价失败'
+    commentError.value = friendlyError(e, '加载评价失败')
     comments.value = []
   } finally {
     commentLoading.value = false

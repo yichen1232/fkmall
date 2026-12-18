@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { getPayInfo, mockPay } from '@/api/order'
 import type { PayInfo } from '@/api/order'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 收银台（支付宝沙箱）
@@ -51,7 +52,7 @@ async function load() {
   try {
     info.value = await getPayInfo(orderSn.value)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '查询订单失败'
+    error.value = friendlyError(e, '查询订单失败')
   } finally {
     loading.value = false
   }
@@ -96,7 +97,7 @@ async function payWithMock() {
     // 直接去支付结果页：那边会调 /order/web/payResult 回显「已付款」
     router.push({ path: '/paySuccess', query: { orderSn: orderSn.value } })
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '模拟支付失败'
+    error.value = friendlyError(e, '模拟支付失败')
   } finally {
     mockPaying.value = false
   }
@@ -138,7 +139,7 @@ onMounted(load)
     <div v-else-if="cancelled" class="panel card">
       <p class="panel__title">订单已取消</p>
       <p class="panel__text">
-        未付款超时，订单被 MQ 延迟消息自动关闭（状态 4）。重新下单即可。
+        未付款超时，订单已自动取消。重新下单即可。
       </p>
       <RouterLink to="/" class="btn-brand">回首页</RouterLink>
     </div>
@@ -178,10 +179,9 @@ onMounted(load)
         </div>
 
         <p class="hint">
-          点下面的按钮会整页跳转到支付宝沙箱收银台（后端返回一段自动提交的表单）。
-          付完款支付宝会按 <code>alipay.return_url</code> 跳回来，同时异步 notify 通知服务端；
-          「支付结果」页也会主动查一次单并把订单改成「已付款」（双保险）。
-          沙箱网关偶尔会 504（页面显示 Tengine 的 Gateway Time-out），那是支付宝那边超时，重试即可。
+          点下面的按钮会跳转到支付宝收银台完成支付。
+          支付完成后会自动回到本站查看支付结果；如果没有自动跳回，可点下方「查一下支付结果」。
+          支付宝偶尔会响应超时，重试即可。
         </p>
 
         <p v-if="error" class="err">{{ error }}</p>
@@ -196,7 +196,7 @@ onMounted(load)
             :disabled="mockPaying"
             @click="payWithMock()"
           >
-            {{ mockPaying ? '支付中…' : '模拟支付（开发用）' }}
+            {{ mockPaying ? '支付中…' : '模拟支付' }}
           </button>
           <button type="button" class="pay__cancel" @click="goHome()">暂不支付</button>
         </div>

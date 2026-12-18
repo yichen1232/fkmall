@@ -6,6 +6,7 @@ import { sendSmsCode } from '@/api/auth'
 import { checkPhoneAvailable } from '@/api/member'
 import AuthPanel from '@/components/auth/AuthPanel.vue'
 import { useUserStore } from '@/stores/user'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 注册页
@@ -97,7 +98,7 @@ async function getCode() {
     code.value = devCode.value
     startCountdown()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '验证码发送失败'
+    error.value = friendlyError(e, '验证码发送失败')
   } finally {
     sending.value = false
   }
@@ -152,8 +153,8 @@ async function submit() {
     })
     router.replace('/login.html')
   } catch (e) {
-    const message = e instanceof Error ? e.message : '注册失败，请稍后重试'
-    error.value = message
+    const message = e instanceof Error ? e.message : ''
+    error.value = friendlyError(e, '注册失败，请稍后重试')
     // 后端兜底校验拦下来的重复手机号（member 侧 checkPhoneUnique）
     if (
       (message.includes('手机号') && message.includes('相同')) ||
@@ -206,9 +207,7 @@ async function submit() {
           </div>
         </label>
 
-        <p v-if="devCode" class="auth__devcode">
-          开发模式验证码：<b>{{ devCode }}</b>（后端 mock，已自动填入）
-        </p>
+        <p v-if="devCode" class="auth__devcode">验证码已发送，已自动填入</p>
 
         <p v-if="error" class="auth__error">
           {{ error }}

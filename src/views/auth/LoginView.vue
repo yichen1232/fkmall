@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AuthPanel from '@/components/auth/AuthPanel.vue'
 import { useUserStore } from '@/stores/user'
 import { useCartStore } from '@/stores/cart'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 登录页
@@ -38,7 +39,7 @@ async function submit() {
     const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
     router.replace(redirect)
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '登录失败，请稍后重试'
+    error.value = friendlyError(e, '登录失败，请稍后重试')
   } finally {
     submitting.value = false
   }

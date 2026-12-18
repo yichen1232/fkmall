@@ -11,6 +11,7 @@ import {
   updateItemCount,
 } from '@/api/cart'
 import type { Cart } from '@/types/cart'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 购物车 store
@@ -43,7 +44,7 @@ export const useCartStore = defineStore('cart', () => {
       cart.value = await getCart()
       headerCount.value = cart.value?.countNum ?? 0
     } catch (e) {
-      error.value = e instanceof Error ? e.message : '购物车加载失败'
+      error.value = friendlyError(e, '购物车加载失败')
       cart.value = null
     } finally {
       loading.value = false

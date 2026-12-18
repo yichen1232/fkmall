@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { getCities, getDistricts, getProvinces } from '@/api/region'
 import type { RegionNode, RegionValue } from '@/types/region'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 省 / 市 / 区 三级选择器（仿京东「选择新地址」那个下拉面板）
@@ -68,7 +69,7 @@ async function loadProvinces() {
   try {
     provinces.value = await getProvinces()
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '省份数据加载失败'
+    error.value = friendlyError(e, '省份数据加载失败')
   } finally {
     loading.value = false
   }
@@ -84,7 +85,7 @@ async function loadCities(provinceName: string) {
     cities.value = list
     districts.value = []
   } catch (e) {
-    if (mySeq === seq) error.value = e instanceof Error ? e.message : '城市数据加载失败'
+    if (mySeq === seq) error.value = friendlyError(e, '城市数据加载失败')
   } finally {
     if (mySeq === seq) loading.value = false
   }
@@ -99,7 +100,7 @@ async function loadDistricts(city: RegionNode) {
     if (mySeq !== seq) return
     districts.value = list
   } catch (e) {
-    if (mySeq === seq) error.value = e instanceof Error ? e.message : '区县数据加载失败'
+    if (mySeq === seq) error.value = friendlyError(e, '区县数据加载失败')
   } finally {
     if (mySeq === seq) loading.value = false
   }

@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { fetchCouponCenter, receiveCoupon } from '@/api/coupon'
 import type { CouponCenterItem } from '@/types/coupon'
 import { useUserStore } from '@/stores/user'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 领券中心（对齐京东的版式：顶部 banner + 分类 tab + 券卡片网格）
@@ -90,7 +91,7 @@ async function load(reset = false) {
     list.value = reset ? result.list : [...list.value, ...result.list]
     total.value = result.totalCount
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '加载失败'
+    error.value = friendlyError(e, '加载失败')
   } finally {
     loading.value = false
   }
@@ -132,7 +133,7 @@ async function receive(item: CouponCenterItem) {
     }
     toast('领取成功，可在「我的优惠券」查看')
   } catch (e) {
-    toast(e instanceof Error ? e.message : '领取失败')
+    toast(friendlyError(e, '领取失败'))
   } finally {
     receivingId.value = null
   }

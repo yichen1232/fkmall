@@ -29,10 +29,10 @@ export const useCategoryStore = defineStore('category', () => {
       level1.value = await getLevel1Categories(catalog.value)
       loaded.value = level1.value.length > 0
       if (!loaded.value) {
-        error.value = '分类数据为空，请检查商品服务或 /mock/catalog.json'
+        error.value = '分类加载失败，请稍后重试'
       }
     } catch (e) {
-      error.value = e instanceof Error ? e.message : '分类加载失败'
+      error.value = '分类加载失败，请稍后重试'
     } finally {
       loading.value = false
     }

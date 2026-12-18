@@ -13,6 +13,7 @@ import RecommendList from '@/components/item/RecommendList.vue'
 import { getSkuItem } from '@/api/item'
 import { useCartStore } from '@/stores/cart'
 import type { SkuItemVo } from '@/types/item'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 商品详情页
@@ -92,7 +93,7 @@ async function addToCart(goCheckout = false) {
     }
     showNotice('已成功加入购物车')
   } catch (e) {
-    showNotice(e instanceof Error ? e.message : '加入购物车失败，确认 fkmall-cart(40000) 是否启动')
+    showNotice(friendlyError(e, '加入购物车失败，请稍后重试'))
   } finally {
     adding.value = false
   }

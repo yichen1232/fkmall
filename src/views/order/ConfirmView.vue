@@ -9,6 +9,7 @@ import type { MemberAddress, OrderConfirm } from '@/types/order'
 import type { RegionValue } from '@/types/region'
 import { useUserStore } from '@/stores/user'
 import { useCartStore } from '@/stores/cart'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 订单确认页（结算页）
@@ -129,10 +130,10 @@ async function load() {
       addresses.value.find((item) => item.defaultStatus === 1) ?? addresses.value[0] ?? null
     selectedAddressId.value = preferred ? preferred.id : null
   } catch (e) {
-    const message = e instanceof Error ? e.message : '加载失败'
+    const message = e instanceof Error ? e.message : ''
     error.value = message.includes('请先登录')
       ? '需要登录才能结算，请先登录'
-      : `结算页加载失败：${message}（确认 cart 40000 / member 8000 / ware 11000 是否都在运行）`
+      : '结算页加载失败，请稍后重试'
   } finally {
     loading.value = false
   }
@@ -147,7 +148,7 @@ async function reloadAddresses() {
       selectedAddressId.value = preferred.id
     }
   } catch (e) {
-    toast(e instanceof Error ? e.message : '地址刷新失败')
+    toast(friendlyError(e, '地址刷新失败'))
   }
 }
 
@@ -191,7 +192,7 @@ async function submitAddress() {
     }
     toast('地址已保存')
   } catch (e) {
-    addressError.value = e instanceof Error ? e.message : '保存失败'
+    addressError.value = friendlyError(e, '保存失败')
   } finally {
     savingAddress.value = false
   }
@@ -225,7 +226,7 @@ function submitOrderNow() {
       })
     })
     .catch((e) => {
-      toast(e instanceof Error ? e.message : '下单失败')
+      toast(friendlyError(e, '下单失败'))
     })
     .finally(() => {
       submitting.value = false
@@ -503,8 +504,8 @@ onMounted(load)
             </button>
 
             <p class="side__tip">
-              应付 = 商品总额 + 运费，提交时后端会按这个口径再校验一次价格。
-              订单令牌（orderToken）是一次性的，同一张页面只能提交一次。
+              应付 = 商品总额 + 运费，实际支付金额以提交订单时为准。
+              同一张结算页只能提交一次，如需重新提交请刷新页面。
               <template v-if="allFreeShipping">本单商品全部包邮，运费由商家承担，实付里不含运费。</template>
             </p>
           </div>

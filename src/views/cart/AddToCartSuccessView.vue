@@ -41,17 +41,17 @@ async function load() {
   error.value = ''
   if (!skuId.value) {
     loading.value = false
-    error.value = '地址里没有 skuId，可能是直接打开了这个页面。'
+    error.value = '没有找到商品信息，请返回商品页重新加入购物车。'
     return
   }
   try {
     const data = await getSkuItem(skuId.value)
     info.value = data.info ?? null
     if (!info.value) {
-      error.value = `没查到 skuId=${skuId.value} 的商品信息。`
+      error.value = '商品信息加载失败，请返回商品页重试。'
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '商品信息加载失败'
+    error.value = '商品信息加载失败，请返回商品页重试。'
   } finally {
     loading.value = false
   }

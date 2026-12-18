@@ -6,6 +6,7 @@ import { cancelOrder, listMyOrders } from '@/api/order'
 import type { MyOrderPage } from '@/api/order'
 import type { OrderRecord } from '@/types/order'
 import { useUserStore } from '@/stores/user'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 我的订单
@@ -129,10 +130,10 @@ async function load(target = pageNum.value) {
     page.value = await listMyOrders(target, PAGE_SIZE, activeStatus.value ?? undefined)
     pageNum.value = page.value.currPage || target
   } catch (e) {
-    const message = e instanceof Error ? e.message : '加载失败'
+    const message = e instanceof Error ? e.message : ''
     error.value = message.includes('未登录') || message.includes('IllegalState')
       ? '需要登录才能查看订单'
-      : `订单加载失败：${message}（确认 order 9010 是否在运行）`
+      : '订单加载失败，请稍后重试'
     page.value = null
   } finally {
     loading.value = false
@@ -183,7 +184,7 @@ async function cancel(order: OrderRecord) {
     toast('订单已取消')
     await load(pageNum.value)
   } catch (e) {
-    toast(e instanceof Error ? e.message : '取消订单失败')
+    toast(friendlyError(e, '取消订单失败'))
   } finally {
     cancelling.value = ''
   }
@@ -201,7 +202,7 @@ async function rebuy(order: OrderRecord) {
     }
     router.push('/cart.html')
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '加入购物车失败'
+    error.value = friendlyError(e, '加入购物车失败')
   } finally {
     rebuying.value = ''
   }

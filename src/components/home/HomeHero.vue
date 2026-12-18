@@ -57,8 +57,8 @@ import { CAROUSEL, PROMOS } from '@/mock/home'
         <!-- <PaymentStrip /> -->
 
         <div class="hero__empty">
-          <span class="hero__empty-title">暂无功能</span>
-          <span class="hero__empty-desc">促销公告 · 生活服务 · 国际支付 待接入</span>
+          <span class="hero__empty-title">敬请期待</span>
+          <span class="hero__empty-desc">更多精彩内容即将上线</span>
         </div>
       </div>
     </div>

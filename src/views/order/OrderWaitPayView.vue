@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { getOrderDetail } from '@/api/order'
 import type { OrderItemRecord, OrderRecord } from '@/types/order'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 等待付款页（参考原版 html/等待付款/index.html）
@@ -75,7 +76,7 @@ async function load() {
   error.value = ''
   if (!orderSn.value) {
     loading.value = false
-    error.value = '地址里没有订单号（orderSn），可能是直接打开了这个页面。'
+    error.value = '没有找到订单信息，请返回「我的订单」查看。'
     return
   }
   try {
@@ -83,7 +84,7 @@ async function load() {
     order.value = data.order
     items.value = data.items
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '订单加载失败'
+    error.value = friendlyError(e, '订单加载失败')
   } finally {
     loading.value = false
   }

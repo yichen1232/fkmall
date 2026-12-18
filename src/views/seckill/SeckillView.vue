@@ -2,10 +2,11 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { fetchSeckillSessions, seckillKill, warmSeckillCache } from '@/api/seckill'
+import { fetchSeckillSessions, seckillKill } from '@/api/seckill'
 import { useCategoryStore } from '@/stores/category'
 import { useUserStore } from '@/stores/user'
 import type { SeckillSessionGroup, SeckillSku } from '@/types/seckill'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 秒杀页（版式对齐京东：场次 tab 条 + 分类胶囊 + 商品格）
@@ -239,7 +240,7 @@ async function load() {
       activeChip.value = ''
     }
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '加载失败'
+    error.value = friendlyError(e, '加载失败')
   } finally {
     loading.value = false
   }
@@ -273,19 +274,9 @@ async function kill(item: SeckillSku) {
     }
     toast('抢购成功，但没拿到订单号，去「我的订单」看一下')
   } catch (e) {
-    toast(e instanceof Error ? e.message : '抢购失败')
+    toast(friendlyError(e, '抢购失败'))
   } finally {
     killingSkuId.value = null
-  }
-}
-
-async function warm() {
-  try {
-    await warmSeckillCache()
-    await load()
-    toast('已触发预热')
-  } catch (e) {
-    toast(e instanceof Error ? e.message : '预热失败')
   }
 }
 
@@ -398,14 +389,11 @@ onBeforeUnmount(() => {
       <button type="button" class="btn-brand" @click="load()">重试</button>
     </div>
 
-    <!-- 一场都没有：通常是 Redis 没预热（开发环境常态） -->
+    <!-- 一场都没有：当前时段没有可参与的秒杀活动 -->
     <div v-else-if="sessions.length === 0" class="panel card">
       <p class="panel__title">当前没有秒杀场次</p>
-      <p class="panel__text">
-        秒杀数据平时由 XXL-Job 定时写进 Redis；开发时可以手动触发一次预热再看。<br />
-        预热完成后，这里会按照「今天剩余场次 + 明天」列出上图那样的场次 tab。
-      </p>
-      <button type="button" class="btn-brand" @click="warm()">手动预热</button>
+      <p class="panel__text">当前时段暂无秒杀活动，稍后再来看看吧。</p>
+      <button type="button" class="btn-brand" @click="load()">刷新看看</button>
     </div>
 
     <!-- 商品格 -->

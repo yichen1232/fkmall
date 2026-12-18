@@ -78,7 +78,7 @@ function clearTimer() {
 async function load() {
   if (!orderSn.value) {
     loading.value = false
-    error.value = '地址里没有订单号（orderSn），可能是直接打开了这个页面。'
+    error.value = '没有找到订单信息，请前往「我的订单」查看。'
     return
   }
 
@@ -105,8 +105,8 @@ async function load() {
     waiting.value = false
     loading.value = false
     error.value = message.includes('订单不存在')
-      ? '订单还在生成中（秒杀单走 MQ 异步创建），去「我的订单」刷新一下就能看到。'
-      : `${message}（确认 order 9010 是否在运行）`
+      ? '订单还在生成中，去「我的订单」刷新一下就能看到。'
+      : '订单查询失败，请稍后重试'
   }
 }
 
@@ -125,7 +125,7 @@ onBeforeUnmount(clearTimer)
       <div class="banner__text">
         <h1 class="banner__title">抢购成功</h1>
         <p class="banner__desc">
-          订单已生成（秒杀单由 MQ 异步创建），请在 30 分钟内完成支付，超时会自动关单。
+          订单已生成，请在 30 分钟内完成支付，超时会自动关单。
         </p>
       </div>
       <div class="banner__actions">
@@ -143,7 +143,7 @@ onBeforeUnmount(clearTimer)
       <p v-if="loading" class="block__text">正在确认订单…</p>
 
       <p v-else-if="waiting" class="block__text">
-        订单还在生成中（秒杀服务只发 MQ，订单服务消费后建单），稍等几秒…
+        订单还在生成中，稍等几秒…
         <span class="block__spin">已查 {{ tries }} 次</span>
       </p>
 

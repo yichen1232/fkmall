@@ -67,7 +67,7 @@ function clearTimer() {
 async function load() {
   if (!orderSn.value) {
     loading.value = false
-    error.value = '地址里没有订单号（out_trade_no），可能不是从支付宝正常跳回来的。'
+    error.value = '没有找到订单信息，请从「我的订单」查看支付结果。'
     return
   }
 
@@ -82,8 +82,7 @@ async function load() {
     }
   } catch (e) {
     clearTimer()
-    const message = e instanceof Error ? e.message : '查询支付结果失败'
-    error.value = `${message}（确认 order 9010 是否在运行）`
+    error.value = '支付结果查询失败，请稍后重试'
     loading.value = false
   }
 }

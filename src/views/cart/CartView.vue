@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import CartRow from '@/components/cart/CartRow.vue'
 import { useCartStore } from '@/stores/cart'
 import { useUserStore } from '@/stores/user'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 购物车页
@@ -42,7 +43,7 @@ async function run(action: () => Promise<void>, fallback: string) {
   try {
     await action()
   } catch (e) {
-    toast(e instanceof Error ? e.message : fallback)
+    toast(friendlyError(e, fallback))
   } finally {
     busy.value = false
   }

@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { cancelOrder, getOrderDetail } from '@/api/order'
 import type { OrderItemRecord, OrderRecord } from '@/types/order'
+import { friendlyError } from '@/utils/friendlyError'
 
 /**
  * 订单详情
@@ -94,7 +95,7 @@ async function load() {
     order.value = data.order
     items.value = data.items
   } catch (e) {
-    error.value = e instanceof Error ? e.message : '加载失败'
+    error.value = friendlyError(e, '加载失败')
   } finally {
     loading.value = false
   }
@@ -123,7 +124,7 @@ async function cancel() {
     toast('订单已取消')
     await load()
   } catch (e) {
-    toast(e instanceof Error ? e.message : '取消订单失败')
+    toast(friendlyError(e, '取消订单失败'))
   } finally {
     cancelling.value = false
   }
