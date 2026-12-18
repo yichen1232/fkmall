@@ -212,7 +212,7 @@ server:
 # ============ 前端（Vue）托管 ============
 # Thymeleaf 模板删掉以后，页面全部由 fk-vue 渲染：
 #   nginx:80 → 网关:88 → 网关直接把 fk-vue/dist 返回给浏览器（/api/** 照旧走上面的路由）
-#   http://fkmall.work/、http://item.fkmall.work/3.html、http://auth.fkmall.work/login.html
+#   https://fkmall.work/、https://item.fkmall.work/3.html、https://auth.fkmall.work/login.html
 #   打开的其实都是同一个 SPA，路径再由 vue-router 按老地址匹配。
 # dist-dir 留空 = 在启动目录附近自动找（fk-vue/dist、../fk-vue/dist、../../fk-vue/dist），
 # 也可以写绝对路径，例如 D:/xxx/fk-vue-test/fk-vue/dist。

@@ -78,7 +78,7 @@
 
 		<!-- Spring Session：单点登录。
 		     认证服务把登录态写进 Redis 的 session 后，商品服务靠它读到同一个 session，
-		     这样 fkmall.com 首页上的「你好，请登录」才会变成「欢迎, xxx」。
+		     这样 fkmall.work 首页上的「你好，请登录」才会变成「欢迎, xxx」。
 		     必须和 auth 服务用同一个 Redis database、同一个 Cookie 名和域，
 		     否则现象是「登录了但首页还是未登录」。 -->
 		<dependency>

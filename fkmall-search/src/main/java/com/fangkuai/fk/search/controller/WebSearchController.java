@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
  *   开发：Vite 把 /api/search/** 代理到 12000 并剥掉 /api -> /search/web/list
  *   线上：网关的 search_api_route（Path=/api/search/**，RewritePath 剥 /api）同样转到 12000，
  *        所以开发/线上最终路径一致，前端不用改一行。
- *        （另有一条 search_host_route 走 Host=search.fkmall.com，那是老 Thymeleaf 页面用的）
+ *        （另有一条 search_host_route 走 Host=search.fkmall.work，那是老 Thymeleaf 页面用的）
  *
  * ===== C 端搜索框的联想/热词（新增，和上面的检索页共用同一个前缀）=====
  *   GET  /search/web/suggest?keyword=手&limit=10   输入框下拉联想

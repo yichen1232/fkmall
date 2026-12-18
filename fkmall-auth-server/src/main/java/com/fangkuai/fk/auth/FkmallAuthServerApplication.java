@@ -13,7 +13,7 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
  * 现在只是能空跑起来的壳，feign 包还没建，@EnableFeignClients 扫不到东西也不会报错。
  *
  * @EnableRedisHttpSession：session 交给 Redis 存，配合 config/SessionConfig 里的
- * Cookie 域（.fkmall.com）和 Cookie 名（FKMSESSION），实现跨子域、跨服务的单点登录。
+ * Cookie 域（.fkmall.work）和 Cookie 名（FKMSESSION），实现跨子域、跨服务的单点登录。
  *
  * @author fk
  */

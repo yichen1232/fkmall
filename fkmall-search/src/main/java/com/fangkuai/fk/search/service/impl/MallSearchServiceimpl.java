@@ -51,9 +51,9 @@ public class MallSearchServiceimpl implements MallSearchService {
     /**
      * 检索页地址。
      *
-     * <p>用相对路径而不是 {@code http://search.fkmall.com/list.html}：
-     * 检索页本身就挂在 search.fkmall.com 下，相对路径一样能跳，还不会把域名写死进代码
-     * （默认写死的是 http://search.fkmall.com）。
+     * <p>用相对路径而不是 {@code https://search.fkmall.work/list.html}：
+     * 检索页本身就挂在 search.fkmall.work 下，相对路径一样能跳，还不会把域名写死进代码
+     * （默认写死的是 https://search.fkmall.work）。
      */
     private static final String SEARCH_PAGE_PATH = "/list.html?";
 

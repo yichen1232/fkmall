@@ -26,10 +26,10 @@ import java.util.Map;
  *
  * 为什么需要它：
  *   Thymeleaf 页面已经迁移到 Vue，各模块的 templates/*.html 也删了，但老链路还是
- *   nginx → 网关 → 对应微服务去渲染页面（网关里那些 Host=fkmall.com / auth.fkmall.com
+ *   nginx → 网关 → 对应微服务去渲染页面（网关里那些 Host=fkmall.work / auth.fkmall.work
  *   的路由），微服务找不到模板就是 500（Whitelabel Error Page）。
- *   现在由网关自己把 dist 吐出去，浏览器访问 http://fkmall.com/、http://item.fkmall.com/3.html、
- *   http://auth.fkmall.com/login.html 全都是这个 SPA，路由再由 vue-router 按老地址匹配。
+ *   现在由网关自己把 dist 吐出去，浏览器访问 https://fkmall.work/、https://item.fkmall.work/3.html、
+ *   https://auth.fkmall.work/login.html 全都是这个 SPA，路由再由 vue-router 按老地址匹配。
  *
  * 只做三件事，别的都不碰：
  *   1) GET/HEAD 才处理（POST 比如支付宝异步通知 /payed/notify 原样放行）；

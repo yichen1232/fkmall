@@ -12,12 +12,12 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
  *
  * 默认各微服务的 session 在自己内存里，登录态只对自己有效。引入 spring-session-data-redis 后
  * session 存 Redis，再配合下面两点就能跨服务共享：
- *   1) Cookie 名 + Cookie 域统一：浏览器在 auth.fkmall.com 登录后，访问 fkmall.com /
- *      item.fkmall.com 也会带上同一个 FKMSESSION；
+ *   1) Cookie 名 + Cookie 域统一：浏览器在 auth.fkmall.work 登录后，访问 fkmall.work /
+ *      item.fkmall.work 也会带上同一个 FKMSESSION；
  *   2) Redis 序列化方式统一：默认 JDK 序列化跨服务读会失败，统一成 JSON。
  *
  * 其他服务（product / search）要能读到同一份 session，下面三样必须完全一致：
- *   Cookie 名 FKMSESSION、Cookie 域 fkmall.com、序列化器 bean 名 springSessionDefaultRedisSerializer，
+ *   Cookie 名 FKMSESSION、Cookie 域 fkmall.work、序列化器 bean 名 springSessionDefaultRedisSerializer，
  * 外加同一个 Redis database。只要有一处不一致，现象都是"登录了但页面没变化"且不报错。
  */
 @Configuration
@@ -27,13 +27,13 @@ public class fkmallSessionConfig {
     private static final String SESSION_COOKIE_NAME = "FKMSESSION";
 
     /**
-     * Cookie 域：不能写 ".fkmall.com"
+     * Cookie 域：不能写 ".fkmall.work"
      *
      * Spring Session 3.x 的 DefaultCookieSerializer.validateDomain() 会抛
-     * "Invalid cookie domain: .fkmall.com"（这是 2.x 时代的同域写法）。
-     * 按 RFC 6265，Domain=fkmall.com 本身就覆盖所有子域。
+     * "Invalid cookie domain: .fkmall.work"（这是 2.x 时代的同域写法）。
+     * 按 RFC 6265，Domain=fkmall.work 本身就覆盖所有子域。
      */
-    private static final String SESSION_COOKIE_DOMAIN = "fkmall.com";
+    private static final String SESSION_COOKIE_DOMAIN = "fkmall.work";
 
     @Bean
     public CookieSerializer cookieSerializer() {

@@ -26,7 +26,7 @@ public class CartController {
      *
      * 【为什么不能用 redirect:/cart.html 这种站内相对路径】
      * Tomcat 的 response.sendRedirect() 会把「相对路径」用【本次请求的 Host】拼成绝对地址：
-     *     请求 Host = cart.fkmall.com            -> Location: http://cart.fkmall.com/cart.html   ✅
+     *     请求 Host = cart.fkmall.work            -> Location: https://cart.fkmall.work/cart.html   ✅
      *     请求 Host = 192.168.125.1:40000（网关转发时改了 Host） -> Location: http://192.168.125.1:40000/cart.html  ❌
      * 而 Spring Cloud Gateway 走 lb:// 转发时，Host 会被换成内网的目标地址，
      * 所以相对重定向在网关后面一定会把浏览器带到内网 IP:端口 上（页面没样式、登录态也丢）。
@@ -38,8 +38,8 @@ public class CartController {
      * 结论：写绝对地址，Spring 检测到是绝对 URL 就原样发出，不再经过 Tomcat 那段拼接逻辑。
      * （原文用绝对地址，漏了 http:// 前缀才被当成相对路径。）
      */
-    private static final String CART_PAGE_URL = "http://cart.fkmall.com/cart.html";
-    private static final String ADD_TO_CART_SUCCESS_URL = "http://cart.fkmall.com/addToCartSuccess.html";
+    private static final String CART_PAGE_URL = "https://cart.fkmall.work/cart.html";
+    private static final String ADD_TO_CART_SUCCESS_URL = "https://cart.fkmall.work/addToCartSuccess.html";
 
     private final CartService cartService;
 
@@ -81,8 +81,8 @@ public class CartController {
 
         /*
          * 【踩了两个坑后的最终写法】
-         * 1) 原代码 "redirect:cart.fkmall.com/cart.html" 少了 http:// —— 被当成相对路径，
-         *    浏览器拼成 http://host:port/cart.fkmall.com/cart.html → 404。
+         * 1) 原代码 "redirect:cart.fkmall.work/cart.html" 少了 http:// —— 被当成相对路径，
+         *    浏览器拼成 http://host:port/cart.fkmall.work/cart.html → 404。
          * 2) 改成 "redirect:/cart.html"（站内绝对路径）在【网关后面】仍然会错 ——
          *    Tomcat 会用请求的 Host 把它补成绝对地址，而网关转发时 Host 是内网地址，
          *    于是变成 http://192.168.125.1:40000/cart.html（没样式、丢登录态）。

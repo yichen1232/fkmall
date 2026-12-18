@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
  * 登录 / 注册的 JSON 接口（Vue 版用）
  *
  * 为什么单独写：
- *   老的 LoginController 是 @Controller + 表单绑定 + RedirectAttributes + "redirect:http://fkmall.com"，
+ *   老的 LoginController 是 @Controller + 表单绑定 + RedirectAttributes + "redirect:https://fkmall.work"，
  *   那是给 Thymeleaf 页面用的，浏览器会整页跳转，Vue 侧拿不到结构化的成败信息。
  *   这里把同一套逻辑（member 服务登录、写 session、Redis 验证码）以 JSON 形式再暴露一份，
  *   老的 login.html / reg.html 一行不改，继续可用。
@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
  *      否则 cart 等其他服务取出来强转会 ClassCastException。
  *
  * Dev 环境说明：
- *   Cookie 名 FKMSESSION、Domain=fkmall.com（见 fkmallSessionConfig）。
+ *   Cookie 名 FKMSESSION、Domain=fkmall.work（见 fkmallSessionConfig）。
  *   Vite 代理里配了 cookieDomainRewrite，开发时把 Domain 改写成 localhost，
  *   这样浏览器才肯在 localhost:5173 存这个 Cookie —— 不需要改 hosts。
  */

@@ -29,8 +29,9 @@ public class FkmallSessionConfig {
          * Cookie 域写成别的域名时，浏览器压根不会把 cookie 发给 member，
          * 于是页面永远取不到登录用户，拦截器一直把人踢回登录页。
          */
-        cookieSerializer.setDomainName("fkmall.com");
+        cookieSerializer.setDomainName("fkmall.work");
         cookieSerializer.setCookieName("FKMSESSION");
+        cookieSerializer.setCookiePath("/");
 
         return cookieSerializer;
     }

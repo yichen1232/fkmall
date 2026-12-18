@@ -13,7 +13,7 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
  * 以及"离线购物车（没登录，按 user-key 存）"和"在线购物车（登录后按 userId 存）"两类数据。
  *
  * @EnableRedisHttpSession：session 交给 Redis 存，配合 config/SessionConfig 里的
- * Cookie 域（fkmall.com）和 Cookie 名（FKMSESSION），才能读到认证服务写下的登录用户。
+ * Cookie 域（fkmall.work）和 Cookie 名（FKMSESSION），才能读到认证服务写下的登录用户。
  *
  * @EnableFeignClients：feign 包（com.fangkuai.fk.cart.feign）现在还没建，
  * 扫不到 Feign 接口也不会报错，等那一节加上 ProductFeignService 就能直接用。

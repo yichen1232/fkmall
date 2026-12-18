@@ -38,7 +38,7 @@ public class LoginUserInterceptor implements HandlerInterceptor {
     /**
      * 后台（RuoYi 管理端）用的是 admin 的 JWT，不是商城会员的 session。
      * 管理端要查订单（订单管理、库存工单选订单等），如果也按会员 session 校验，
-     * 后台请求会被 302 跳到 http://auth.fkmall.com/login.html，页面永远是空的。
+     * 后台请求会被 302 跳到 https://auth.fkmall.work/login.html，页面永远是空的。
      *
      * 所以这里加一条分流：请求同时满足
      *   1. 路径属于「后台管理端接口」（下面 ADMIN_API_PATHS）；
@@ -102,7 +102,7 @@ public class LoginUserInterceptor implements HandlerInterceptor {
     };
 
     /** 未登录时跳转的登录页（域名集中在这里，换域名只改一行） */
-    private static final String LOGIN_PAGE_URL = "http://auth.fkmall.com/login.html";
+    private static final String LOGIN_PAGE_URL = "https://auth.fkmall.work/login.html";
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {

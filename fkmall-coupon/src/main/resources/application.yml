@@ -24,7 +24,7 @@ spring:
           max-idle: 8
           min-idle: 0
           max-wait: 1000ms
-  # 登录态交给 Redis 存；Cookie 名/域在 config/FkmallSessionConfig 里配（FKMSESSION / fkmall.com）
+  # 登录态交给 Redis 存；Cookie 名/域在 config/FkmallSessionConfig 里配（FKMSESSION / fkmall.work）
   session:
     store-type: redis
     redis:

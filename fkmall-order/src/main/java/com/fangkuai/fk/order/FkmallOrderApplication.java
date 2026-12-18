@@ -19,7 +19,7 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
  *   而认证服务登录时把用户写进的是 Redis 里的 Spring Session，两边不是同一个东西，
  *   LoginUserInterceptor 永远取到 null，一进确认页就被弹回登录页。
  *   配套三样必须和 auth / cart 完全一致（见 config/FkmallSessionConfig）：
- *     Cookie 名 FKMSESSION、Cookie 域 fkmall.com、Redis database 0
+ *     Cookie 名 FKMSESSION、Cookie 域 fkmall.work、Redis database 0
  *
  * @EnableScheduling：可靠消息的补发任务（mq/MessageResendScheduler 上的 @Scheduled）靠它生效。
  *   漏了这个注解不会报错，只是定时任务永远不跑 —— 消息投递失败也没人补发，非常难查。

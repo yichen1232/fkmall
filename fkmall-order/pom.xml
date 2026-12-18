@@ -78,7 +78,7 @@
         </dependency>
 
         <!-- Spring Session：@EnableRedisHttpSession 这个注解就在这个包里（spring-session-core 里没有）。
-             要和 auth / cart 保持一致的三样：Cookie 名 FKMSESSION、域 fkmall.com、同一个 Redis database(0)，
+             要和 auth / cart 保持一致的三样：Cookie 名 FKMSESSION、域 fkmall.work、同一个 Redis database(0)，
              外加 bean 名 springSessionDefaultRedisSerializer（见 config/FkmallSessionConfig）。 -->
         <dependency>
             <groupId>org.springframework.session</groupId>

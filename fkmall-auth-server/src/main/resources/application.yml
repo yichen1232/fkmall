@@ -64,10 +64,10 @@ spring:
 
 fkmall:
   auth:
-    base-url: http://auth.fkmall.com
+    base-url: https://auth.fkmall.work
   # 商城首页域名：登录成功后跳这里
   mall:
-    base-url: http://fkmall.com
+    base-url: https://fkmall.work
   # 社交登录：微信开放平台「网站应用」 / QQ 互联
   # 前置条件（缺一个都登不进真实账号）：
   #   1) 微信：开放平台网站应用审核通过，拿到 AppID/AppSecret，登记「授权回调域」（必须是备案域名，不能带端口）
@@ -80,8 +80,8 @@ fkmall:
       app-id: wxdb9a3e51d1eae40f
       app-secret: 你的微信开放平台AppSecret
       # 回调固定打到本服务的 /oauth2/{provider}/callback
-      redirect-uri: http://auth.fkmall.com/oauth2/wechat/callback
+      redirect-uri: https://auth.fkmall.work/oauth2/wechat/callback
     qq:
       app-id: 你的QQ互联AppID
       app-key: 你的QQ互联AppKey
-      redirect-uri: http://auth.fkmall.com/oauth2/qq/callback
+      redirect-uri: https://auth.fkmall.work/oauth2/qq/callback

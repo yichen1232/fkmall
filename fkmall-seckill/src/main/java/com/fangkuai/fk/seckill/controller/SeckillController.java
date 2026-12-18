@@ -20,7 +20,7 @@ import java.util.List;
  * 这个类里两种返回类型混着：
  *   - {@code /currentSeckillSkus}、{@code /sku/seckill/{skuId}} 返回 JSON（R），走 Ajax/Feign，加 {@code @ResponseBody}；
  *   - {@code /kill} 是【浏览器整页跳转】过来的（商品详情页 item.html 里
- *     {@code location.href = "http://seckill.fkmall.com/kill?..."}），必须返回
+ *     {@code location.href = "https://seckill.fkmall.work/kill?..."}），必须返回
  *     success 视图，页面要显示订单号并自动跳支付。
  * 如果整个类用 {@code @RestController}，/kill 返回的 "success" 会被当成 JSON 字符串直接吐给浏览器，
  * 用户点"立即抢购"后看到的就是一个裸字符串/裸 JSON，templates/success.html 变成死文件。

@@ -55,7 +55,7 @@ public class OrderController {
      *
      * 和 /list 的区别：
      *   1. 不依赖 C 端会员 session —— 见 OrderWebConfig 里对 /order/order/admin/** 的放行，
-     *      后台管理端没有商城登录态，走 /list 会被拦截器 302 到 auth.fkmall.com/login.html；
+     *      后台管理端没有商城登录态，走 /list 会被拦截器 302 到 auth.fkmall.work/login.html；
      *   2. 支持 key 模糊搜订单号 / 收货人 / 手机号，按创建时间倒序。
      *
      * 安全提醒：这里没做后台权限校验（本项目 RuoYi 侧走菜单权限），
