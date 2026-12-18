@@ -29,7 +29,7 @@ pipeline {
     }
 
     environment {
-        REGISTRY   = '162.251.93.215:5000'
+        REGISTRY   = "${env.REGISTRY_HOST ?: 'registry.example.com:5000'}"
         TAG        = "${env.BUILD_NUMBER}"
         MAVEN_OPTS = '-Xmx512m'
     }
