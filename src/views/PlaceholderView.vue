@@ -33,7 +33,6 @@ const message = computed(() => (isNotFound.value ? '你访问的页面不存在'
       <p class="placeholder__eyebrow">{{ isNotFound ? '404' : 'COMING SOON' }}</p>
       <h1 class="placeholder__title">{{ title }}</h1>
       <p class="placeholder__desc">{{ message }}</p>
-      <p class="placeholder__meta">当前路径：<code>{{ route.fullPath }}</code></p>
 
       <div class="placeholder__actions">
         <RouterLink to="/" class="btn-brand">返回首页</RouterLink>
@@ -73,19 +72,6 @@ const message = computed(() => (isNotFound.value ? '你访问的页面不存在'
   font-size: 15px;
   color: var(--text-2);
   line-height: 1.8;
-}
-
-.placeholder__meta {
-  margin-top: 14px;
-  color: var(--text-3);
-  font-size: 13px;
-}
-
-.placeholder__meta code {
-  padding: 2px 6px;
-  border-radius: var(--radius-sm);
-  background: var(--bg-soft);
-  color: var(--text-2);
 }
 
 .placeholder__actions {
