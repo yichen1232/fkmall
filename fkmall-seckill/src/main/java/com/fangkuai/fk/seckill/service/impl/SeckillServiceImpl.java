@@ -393,6 +393,11 @@ public class SeckillServiceImpl implements SeckillService {
                         .stream().map(item -> item.getPromotionSessionId() +"_" + item.getSkuId().toString()).collect(Collectors.toList());
 
                 redisTemplate.opsForList().leftPushAll(key, collect);
+                // 场次列表只在这个场次期间有用：过期后自动清掉，避免 seckill:session:* 越积越多
+                long ttl = endTime - System.currentTimeMillis() + MILLIS_OF_DAY;
+                if (ttl > 0) {
+                    redisTemplate.expire(key, ttl, TimeUnit.MILLISECONDS);
+                }
             }
             });
 
@@ -400,9 +405,12 @@ public class SeckillServiceImpl implements SeckillService {
 
     private void saveSessionInfos(List<SeckillSessionWithSkusVo> sessions) {
         sessions.stream().forEach(session -> {
-            if (session.getRelationSkus() == null || session.getRelationSkus().isEmpty()) {
+            if (session.getStartTime() == null || session.getEndTime() == null
+                    || session.getRelationSkus() == null || session.getRelationSkus().isEmpty()) {
                 return;
             }
+            long startTime = session.getStartTime().getTime();
+            long endTime = session.getEndTime().getTime();
             // 这里缓存的是「秒杀商品」，必须用 SKUKILL_CACHE_PREFIX（seckill:sku:），
             // 原来写成了 SESSION_CACHE_PREFIX（seckill:session:），而 kill / 详情页都是从 seckill:sku: 里读的，
             // 结果就是预热"成功"但一条都查不到
@@ -410,38 +418,70 @@ public class SeckillServiceImpl implements SeckillService {
             session.getRelationSkus().stream().forEach(seckillSkuVo -> {
                 // hash 的 field 必须和 kill 里的 killId 一致：场次id_skuId
                 String skuKey = seckillSkuVo.getPromotionSessionId() + "_" + seckillSkuVo.getSkuId();
-                // 原来是 if (ops.hasKey(...))，判断反了：只有已经存在时才写，第一次预热（空 hash）什么都不写
-                if (!ops.hasKey(skuKey)){
-                    SeckillSkuRedisTo redisto = new SeckillSkuRedisTo();
+                String existJson = ops.get(skuKey);
+                if (StringUtils.isNotEmpty(existJson)) {
+                    /*
+                     * 场次是按「每日」顺延的（优惠券的 getLate3DaySesson 会算出今天/明天的具体时间），
+                     * 同一天场次 id 不变，所以这个 field 第二天还会命中。
+                     * 必须把开始/结束时间刷新成这一次的，否则 kill() 里校验活动时间用的是旧的日期，
+                     * 现象就是「页面能看到场次，但一到点抢购永远提示失败」。
+                     */
+                    SeckillSkuRedisTo exist = JSON.parseObject(existJson, SeckillSkuRedisTo.class);
+                    if (exist != null) {
+                        boolean ended = exist.getEndTime() == null
+                                || exist.getEndTime() < System.currentTimeMillis();
+                        if (ended) {
+                            // 上一场已经结束，这次是新一轮场次：换随机码、重置库存，
+                            // 否则昨天抢光的商品今天 0 库存，谁也抢不到
+                            String token = UUID.randomUUID().toString().replace("-", "");
+                            exist.setStartTime(startTime);
+                            exist.setEndTime(endTime);
+                            exist.setRandomCode(token);
+                            ops.put(skuKey, JSON.toJSONString(exist));
 
-                    //随机码（每件商品一个，秒杀地址里要带，防止提前构造请求）
-                    String token = UUID.randomUUID().toString().replace("-", "");
-
-                    //sku的基本信息
-                    R skuInfo = productFeignService.getskuinfo(seckillSkuVo.getSkuId());
-                    if (skuInfo.getCode() == 0){
-                        SkuInfoVo skuInfoData = skuInfo.getData("skuInfo", new TypeReference<SkuInfoVo>() {});
-                        redisto.setSkuInfo(skuInfoData);
+                            RSemaphore semaphore = redissonClient.getSemaphore(SKU_STOCK_SEMAPHORE + token);
+                            semaphore.trySetPermits(seckillSkuVo.getSeckillCount());
+                        } else if (!Long.valueOf(startTime).equals(exist.getStartTime())
+                                || !Long.valueOf(endTime).equals(exist.getEndTime())) {
+                            // 同一场次内只刷新时间，随机码和已扣库存保持不动，
+                            // 避免正在抢购的商品随机码失效、库存被重置
+                            exist.setStartTime(startTime);
+                            exist.setEndTime(endTime);
+                            ops.put(skuKey, JSON.toJSONString(exist));
+                        }
                     }
-
-                    //sku的秒杀信息
-                    BeanUtils.copyProperties(seckillSkuVo,redisto);
-
-                    //设置商品秒杀信息
-                    redisto.setStartTime(session.getStartTime().getTime());
-                    redisto.setEndTime(session.getEndTime().getTime());
-
-
-                    redisto.setRandomCode(token);
-
-                    String s = JSON.toJSONString(redisto);
-                    ops.put(skuKey, s);
-
-                    RSemaphore semaphore = redissonClient.getSemaphore(SKU_STOCK_SEMAPHORE + token);
-                    semaphore.trySetPermits(seckillSkuVo.getSeckillCount());
+                    return;
                 }
 
+                // 原来是 if (!ops.hasKey(...))，判断反了（hasKey 是"已存在"），
+                // 改成「不存在才新建」：第一次预热把商品写进 hash，之后只刷新时间
+                SeckillSkuRedisTo redisto = new SeckillSkuRedisTo();
 
+                //随机码（每件商品一个，秒杀地址里要带，防止提前构造请求）
+                String token = UUID.randomUUID().toString().replace("-", "");
+
+                //sku的基本信息
+                R skuInfo = productFeignService.getskuinfo(seckillSkuVo.getSkuId());
+                if (skuInfo.getCode() == 0){
+                    SkuInfoVo skuInfoData = skuInfo.getData("skuInfo", new TypeReference<SkuInfoVo>() {});
+                    redisto.setSkuInfo(skuInfoData);
+                }
+
+                //sku的秒杀信息
+                BeanUtils.copyProperties(seckillSkuVo,redisto);
+
+                //设置商品秒杀信息
+                redisto.setStartTime(startTime);
+                redisto.setEndTime(endTime);
+
+
+                redisto.setRandomCode(token);
+
+                String s = JSON.toJSONString(redisto);
+                ops.put(skuKey, s);
+
+                RSemaphore semaphore = redissonClient.getSemaphore(SKU_STOCK_SEMAPHORE + token);
+                semaphore.trySetPermits(seckillSkuVo.getSeckillCount());
             });
         });
 

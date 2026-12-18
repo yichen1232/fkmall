@@ -5,14 +5,20 @@ import com.fangkuai.common.utils.R;
 import com.fangkuai.common.vo.MemberResponseVo;
 import com.fangkuai.fk.seckill.interceptor.LoginUserInterceptor;
 import com.fangkuai.fk.seckill.service.SeckillService;
+import com.fangkuai.fk.seckill.vo.SeckillSessionGroupVo;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * 秒杀相关的 JSON 接口（Vue 版用）
@@ -35,7 +41,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class WebSeckillController {
 
+    /** 和 SeckillScheduled 的 xxl-job 预热用同一把锁：同一时间只让一个线程去写 Redis */
+    private static final String WARM_LOCK = "seckill:upload:lock";
+
     private final SeckillService seckillService;
+    private final RedissonClient redissonClient;
 
     /**
      * 秒杀抢购
@@ -94,9 +104,48 @@ public class WebSeckillController {
     @GetMapping("/sessions")
     public R sessions(@RequestParam(value = "days", defaultValue = "2") Integer days) {
         int window = days == null || days < 1 ? 2 : days;
+        List<SeckillSessionGroupVo> groups = seckillService.listSessionGroups(window);
+        if (groups.isEmpty()) {
+            // Redis 里一场都没有：把页面直接刷新出来，不用用户先点「手动预热」
+            groups = warmAndReload(window);
+        }
         return R.ok()
                 .put("serverTime", System.currentTimeMillis())
-                .put("sessions", seckillService.listSessionGroups(window));
+                .put("sessions", groups);
+    }
+
+    /**
+     * 场次为空时自动预热一次再重读
+     *
+     * <p>会为空的原因：服务刚部署/Redis 被清空、当天定时任务还没到点、或定时任务没配。
+     * 之前前端只能显示「当前没有秒杀场次」并让用户点「手动预热」，体验就是打开秒杀页永远空着。
+     *
+     * <p>并发保护：和 XXL-Job 用同一把 Redisson 锁（seckill:upload:lock），
+     * 多个用户同时打开秒杀页时只有一个线程去预热，其余直接重读 Redis；
+     * 预热失败（优惠券/商品服务暂时不可用）只记日志并返回空列表，不让整个接口 500。
+     */
+    private List<SeckillSessionGroupVo> warmAndReload(int window) {
+        RLock lock = redissonClient.getLock(WARM_LOCK);
+        if (!lock.tryLock()) {
+            // 别的实例/请求正在预热，直接返回当前读到的结果
+            return seckillService.listSessionGroups(window);
+        }
+        try {
+            // 拿到锁后再查一次：可能等锁期间别人已经预热完了
+            List<SeckillSessionGroupVo> again = seckillService.listSessionGroups(window);
+            if (!again.isEmpty()) {
+                return again;
+            }
+            seckillService.uploadSeckillSkuLatest3Days();
+            return seckillService.listSessionGroups(window);
+        } catch (Exception e) {
+            log.warn("秒杀场次为空，自动预热失败：{}", e.getMessage());
+            return Collections.emptyList();
+        } finally {
+            if (lock.isLocked() && lock.isHeldByCurrentThread()) {
+                lock.unlock();
+            }
+        }
     }
 
     /**
