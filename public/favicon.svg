@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="方块商城">
+  <!--
+    方块商城 favicon
+    - 配色和首页 .logo__mark 一致：linear-gradient(135deg, #f0453c, #e1251b)
+    - 图形故意不用文字：favicon 里引用不到 Web 字体，写"方"字在缺字体的环境下会变豆腐块，
+      所以用 2×2 的白色方块（"方块"两个字的意思）表达，任何尺寸都清晰。
+  -->
+  <defs>
+    <linearGradient id="fkBrand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0453c" />
+      <stop offset="1" stop-color="#e1251b" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#fkBrand)" />
+  <g fill="#ffffff">
+    <rect x="6" y="6" width="9" height="9" rx="2.2" />
+    <rect x="17" y="6" width="9" height="9" rx="2.2" />
+    <rect x="6" y="17" width="9" height="9" rx="2.2" />
+    <rect x="17" y="17" width="9" height="9" rx="2.2" />
+  </g>
+</svg>

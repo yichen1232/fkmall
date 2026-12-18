@@ -1,0 +1,170 @@
+/* ============================================================
+ * 全局样式：设计变量 + reset + 通用工具类
+ * 组件里只写自己的样式，颜色/圆角/间距一律用这里的变量
+ * ============================================================ */
+
+:root {
+  /* 品牌色：京东红稍微调亮一点，避免大面积暗红 */
+  --brand: #e1251b;
+  --brand-dark: #c81623;
+  --brand-tint: #fff1f0;
+  --orange: #ff7200;
+  --gold: #d9b26a;
+
+  /* 文字 */
+  --text: #1f2329;
+  --text-2: #5c6470;
+  --text-3: #9aa1ac;
+  --text-invert: #ffffff;
+
+  /* 线、底、白 */
+  --line: #eceef2;
+  --line-strong: #dcdfe6;
+  --bg: #f4f5f7;
+  --bg-soft: #f7f8fa;
+  --white: #ffffff;
+
+  /* 尺寸 */
+  --container: 1190px;
+  --radius: 8px;
+  --radius-sm: 4px;
+  --radius-lg: 12px;
+
+  --shadow-sm: 0 2px 8px rgba(31, 35, 41, 0.06);
+  --shadow-md: 0 8px 28px rgba(31, 35, 41, 0.12);
+
+  --header-h: 96px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+}
+
+body {
+  font: 14px/1.5 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--brand);
+}
+
+ul,
+ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+input,
+button,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* ---------- 通用工具类 ---------- */
+.container {
+  width: var(--container);
+  margin: 0 auto;
+}
+
+.ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ellipsis-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 卡片 */
+.card {
+  background: var(--white);
+  border-radius: var(--radius);
+}
+
+/* 红色主按钮 */
+.btn-brand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  background: var(--brand);
+  color: var(--text-invert);
+  transition: background 0.2s;
+}
+
+.btn-brand:hover {
+  background: var(--brand-dark);
+  color: var(--text-invert);
+}
+
+/* 价格 */
+.price {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.price-origin {
+  color: var(--text-3);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+/* 滚动条，避免 Windows 上那根很粗的灰条 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d4d7dd;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
