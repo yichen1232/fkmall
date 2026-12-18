@@ -1,33 +1,51 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
-import { RECOMMEND_GOODS } from '@/mock/home'
+import { searchProducts } from '@/api/search'
+import type { SkuEsModel } from '@/types/search'
 
 /**
  * 「看了又看」推荐横排
  *
- * 现在复用首页的推荐数据（mock/home.ts），等 search 服务的推荐接口就绪后，
- * 把 RECOMMEND_GOODS 换成一次 api 调用即可，组件本身不用动。
+ * 之前用的是 mock/home.ts 里的假商品（id 2001~2010），点进去是 2008.html 这种
+ * 数据库里根本不存在的 skuId，详情页永远提示「商品不存在」。
+ * 现在改成从检索引擎取真实商品（按热度排序），链接全部指向真实 SKU。
  * excludeId 用来把当前商品从推荐里去掉，避免"推荐自己"。
  */
 const props = defineProps<{ excludeId?: number }>()
 
+const all = ref<SkuEsModel[]>([])
+
 const list = computed(() =>
-  RECOMMEND_GOODS.filter((item) => item.id !== String(props.excludeId ?? '')).slice(0, 5),
+  all.value.filter((item) => item.skuId !== props.excludeId).slice(0, 5),
 )
+
+function formatPrice(value: number): string {
+  return Number(value ?? 0).toFixed(2)
+}
+
+onMounted(async () => {
+  try {
+    const result = await searchProducts({ pageNum: 1, sort: 'hotScore_desc' })
+    all.value = result.product ?? []
+  } catch {
+    // 检索服务不可用时直接不显示推荐区，不再回退到假数据的商品链接
+    all.value = []
+  }
+})
 </script>
 
 <template>
-  <section class="recommend card">
+  <section v-if="list.length" class="recommend card">
     <header class="recommend__head">
       <h2 class="recommend__title">看了又看</h2>
     </header>
     <ul class="recommend__list">
-      <li v-for="item in list" :key="item.id" class="goods">
-        <RouterLink :to="`/${item.id}.html`" class="goods__link">
-          <img :src="item.image" :alt="item.title" class="goods__img" loading="lazy" />
-          <p class="goods__title ellipsis-2">{{ item.title }}</p>
-          <p class="price">¥{{ item.price }}</p>
+      <li v-for="item in list" :key="item.skuId" class="goods">
+        <RouterLink :to="`/${item.skuId}.html`" class="goods__link">
+          <img :src="item.skuImg" :alt="item.skuTitle" class="goods__img" loading="lazy" />
+          <p class="goods__title ellipsis-2">{{ item.skuTitle }}</p>
+          <p class="price">¥{{ formatPrice(item.skuPrice) }}</p>
         </RouterLink>
       </li>
     </ul>

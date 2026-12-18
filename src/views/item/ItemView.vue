@@ -49,7 +49,7 @@ async function load() {
   try {
     data.value = await getSkuItem(skuId.value)
   } catch {
-    error.value = `没拿到 skuId=${skuId.value} 的数据。检查：1) fkmall-product 是否在 10000 端口运行；2) WebItemController 是否已编译生效；3) 这个 skuId 在 pms_sku_info 里是否存在。`
+    error.value = '商品加载失败，请稍后重试'
   } finally {
     loading.value = false
   }
@@ -188,12 +188,15 @@ onMounted(load)
       </section>
     </template>
 
-    <!-- 数据为空 -->
-    <div v-else class="panel card">
-      <p class="panel__title">没有这个商品</p>
-      <p class="panel__text">skuId={{ skuId }} 在 pms_sku_info 里查不到，换个商品看看。</p>
-      <RouterLink to="/" class="btn-brand">回首页</RouterLink>
-    </div>
+    <!-- 数据为空：不展示 skuId / 表名这类内部信息，只给用户友好提示 + 真实推荐 -->
+    <template v-else>
+      <div class="panel card">
+        <p class="panel__title">商品不存在或已下架</p>
+        <p class="panel__text">去看看其他商品吧。</p>
+        <RouterLink to="/" class="btn-brand">回首页</RouterLink>
+      </div>
+      <RecommendList :exclude-id="Number(skuId)" />
+    </template>
 
     <!-- 轻提示 -->
     <Transition name="notice">

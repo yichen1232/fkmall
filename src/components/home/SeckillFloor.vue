@@ -2,7 +2,6 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { getCurrentSeckillSkus } from '@/api/seckill'
-import { SECKILL_GOODS } from '@/mock/home'
 import type { SeckillSku, SeckillSkuInfo } from '@/types/seckill'
 
 /**
@@ -14,10 +13,11 @@ import type { SeckillSku, SeckillSkuInfo } from '@/types/seckill'
  *                   skuInfo: { skuTitle, skuDefaultImg, price } }] }
  *   取的是 Redis 里「当前时间所属场次」的商品，所以没预热过就是空的。
  *
- * 兜底：接口没起来 / 当前时段没场次时，用 mock/home.ts 的 SECKILL_GOODS 撑住版式，
- *       同时在标题旁标一个「演示数据」，避免把假数据当真的看。
+ * 以前接口没数据时会回退到 mock/home.ts 的假商品（id 1001~1010），
+ * 点进去全是「商品不存在/已下架」的页面——现在不再用假商品链接兜底：
+ * 没数据就显示「当前时段暂无秒杀商品」，商品全部来自真实秒杀场次。
  *
- * 倒计时：优先用真实场次的 endTime；兜底按「4 小时一场」算到下一个整场次。
+ * 倒计时：优先用真实场次的 endTime；无数据时按「4 小时一场」算到下一个整场次。
  *
  * 交互：5 个商品一页，左右箭头 / 圆点切换。
  */
@@ -42,7 +42,6 @@ const page = ref(0)
 const remaining = ref(0) // 毫秒
 const deadline = ref(0) // 当前场次结束时间戳（ms）
 const goods = ref<FloorGoods[]>([])
-const demo = ref(false)
 let timer: number | undefined
 
 const pages = computed(() => Math.max(1, Math.ceil(goods.value.length / PER_PAGE)))
@@ -51,18 +50,6 @@ const current = computed(() => {
   const start = page.value * PER_PAGE
   return goods.value.slice(start, start + PER_PAGE)
 })
-
-function fromMock(): FloorGoods[] {
-  return SECKILL_GOODS.map((item) => ({
-    skuId: item.id,
-    title: item.title,
-    image: item.image,
-    seckillPrice: item.seckillPrice,
-    originPrice: item.originPrice,
-    barWidth: item.soldPercent,
-    caption: `已售 ${item.soldPercent}%`,
-  }))
-}
 
 /** 真实场次没给「已售」，这里只展示投放量 / 限购，不编造进度 */
 function fromApi(list: SeckillSkuWithInfo[]): FloorGoods[] {
@@ -116,15 +103,14 @@ async function load() {
       page.value = 0
       const ends = list.map((item) => item.endTime).filter((t) => t > 0)
       deadline.value = ends.length ? Math.min(...ends) : 0
-      demo.value = false
       tick()
       return
     }
   } catch {
-    // 秒杀服务没起 / 代理没通，走下面的兜底
+    // 秒杀服务没起 / 代理没通：下面显示空态，不再用假商品链接兜底
   }
-  goods.value = fromMock()
-  demo.value = true
+  goods.value = []
+  deadline.value = 0
   tick()
 }
 
@@ -144,7 +130,6 @@ onBeforeUnmount(() => {
       <div class="seckill__brand">
         <h2 class="seckill__title">方块秒杀</h2>
         <span class="seckill__slogan">限时低价 · 手慢无</span>
-        <span v-if="demo" class="seckill__demo">演示数据</span>
       </div>
 
       <div class="seckill__clock">
@@ -160,42 +145,49 @@ onBeforeUnmount(() => {
     </header>
 
     <div class="seckill__body">
-      <button
-        v-if="pages > 1"
-        type="button"
-        class="seckill__arrow seckill__arrow--prev"
-        aria-label="上一页"
-        @click="goPage(page - 1)"
-      >
-        ‹
-      </button>
+      <template v-if="goods.length">
+        <button
+          v-if="pages > 1"
+          type="button"
+          class="seckill__arrow seckill__arrow--prev"
+          aria-label="上一页"
+          @click="goPage(page - 1)"
+        >
+          ‹
+        </button>
 
-      <ul class="seckill__list">
-        <li v-for="item in current" :key="item.skuId" class="goods">
-          <RouterLink :to="`/${item.skuId}.html`" class="goods__link">
-            <img :src="item.image" :alt="item.title" class="goods__img" loading="lazy" />
-            <p class="goods__title ellipsis-2">{{ item.title }}</p>
-            <p class="goods__price">
-              <span class="price">¥{{ item.seckillPrice }}</span>
-              <s class="price-origin">¥{{ item.originPrice }}</s>
-            </p>
-            <div class="goods__progress">
-              <span class="goods__bar" :style="{ width: `${item.barWidth}%` }"></span>
-              <span class="goods__sold">{{ item.caption }}</span>
-            </div>
-          </RouterLink>
-        </li>
-      </ul>
+        <ul class="seckill__list">
+          <li v-for="item in current" :key="item.skuId" class="goods">
+            <RouterLink :to="`/${item.skuId}.html`" class="goods__link">
+              <img :src="item.image" :alt="item.title" class="goods__img" loading="lazy" />
+              <p class="goods__title ellipsis-2">{{ item.title }}</p>
+              <p class="goods__price">
+                <span class="price">¥{{ item.seckillPrice }}</span>
+                <s class="price-origin">¥{{ item.originPrice }}</s>
+              </p>
+              <div class="goods__progress">
+                <span class="goods__bar" :style="{ width: `${item.barWidth}%` }"></span>
+                <span class="goods__sold">{{ item.caption }}</span>
+              </div>
+            </RouterLink>
+          </li>
+        </ul>
 
-      <button
-        v-if="pages > 1"
-        type="button"
-        class="seckill__arrow seckill__arrow--next"
-        aria-label="下一页"
-        @click="goPage(page + 1)"
-      >
-        ›
-      </button>
+        <button
+          v-if="pages > 1"
+          type="button"
+          class="seckill__arrow seckill__arrow--next"
+          aria-label="下一页"
+          @click="goPage(page + 1)"
+        >
+          ›
+        </button>
+      </template>
+
+      <div v-else class="seckill__empty">
+        <p>当前时段暂无秒杀商品</p>
+        <RouterLink to="/seckill" class="seckill__empty-link">去秒杀频道看看其他场次 ›</RouterLink>
+      </div>
 
       <!-- 右侧两个小广告（和老页面 .section_second_list_right 对应） -->
       <div class="seckill__side">
@@ -257,14 +249,25 @@ onBeforeUnmount(() => {
   color: var(--text-3);
 }
 
-/* 秒杀服务没起 / 当前时段没场次时的提示 */
-.seckill__demo {
-  padding: 1px 6px;
-  border: 1px solid var(--line-strong);
-  border-radius: 2px;
-  font-size: 11px;
-  line-height: 16px;
-  color: var(--text-3);
+/* 当前时段没有秒杀场次时的空态 */
+.seckill__empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 132px;
+  padding: 16px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.seckill__empty-link {
+  color: var(--brand);
+  font-size: 13px;
 }
 
 .seckill__clock {

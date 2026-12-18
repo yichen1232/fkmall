@@ -44,7 +44,6 @@ const keyword = computed(() => asString(route.query.keyword))
 const sort = computed(() => asString(route.query.sort) || 'hotScore_desc')
 const pageNum = computed(() => Math.max(1, Number(asString(route.query.pageNum) || 1)))
 const hasStock = computed(() => asString(route.query.hasStock) === '1')
-const catalog1Id = computed(() => asString(route.query.catalog1Id))
 const catalog3Id = computed(() => asString(route.query.catalog3Id))
 const brandIds = computed(() => asList(route.query.brandId))
 const attrs = computed(() => asList(route.query.attrs))
@@ -64,7 +63,7 @@ async function load() {
       pageNum: pageNum.value,
     })
   } catch {
-    error.value = '检索失败。检查：1) fkmall-search 是否在 12000 端口运行；2) ES(9200) 是否可连；3) WebSearchController 是否已编译生效。'
+    error.value = '检索服务暂时不可用，请稍后重试'
     result.value = null
   } finally {
     loading.value = false
@@ -195,11 +194,6 @@ const showEmpty = computed(() => !loading.value && !error.value && total.value =
       <p v-if="!loading && !error" class="search__sub">共 {{ total }} 件商品</p>
     </header>
 
-    <p v-if="catalog1Id" class="search__notice">
-      当前带的是「一级分类」参数（catalog1Id={{ catalog1Id }}），检索服务只支持三级分类（catalog3Id），
-      所以先按全部商品展示 —— 在左侧菜单里继续点到三级分类才会真正过滤。
-    </p>
-
     <!-- 已选条件 -->
     <div v-if="chips.length" class="chips">
       <span class="chips__label">已选条件</span>
@@ -282,17 +276,6 @@ const showEmpty = computed(() => !loading.value && !error.value && total.value =
 .search__sub {
   font-size: 12px;
   color: var(--text-3);
-}
-
-.search__notice {
-  margin-bottom: 10px;
-  padding: 8px 12px;
-  border-radius: var(--radius-sm);
-  background: #fff8e6;
-  border: 1px solid #ffe1a8;
-  color: #8a6116;
-  font-size: 12px;
-  line-height: 1.8;
 }
 
 /* 已选条件 */

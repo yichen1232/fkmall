@@ -1,74 +1,75 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 
-import { RECOMMEND_GOODS } from '@/mock/home'
-import type { GoodsCard } from '@/types/home'
+import { searchProducts } from '@/api/search'
+import type { SkuEsModel } from '@/types/search'
 
 /**
  * 为你推荐
  *
- * 老首页只有"秒杀"一个楼层，这里补一个推荐楼层，
- * 目的是给"商品卡"组件定一个可复用的位子 —— 首页、搜索页、详情页的"看了又看"
- * 都能用同一个卡片结构，只是数据来源不同。
- *
- * 真实数据将来来自 search 服务的检索接口（首页推荐一般是查全部 + 排序），
- * 现在先用本地数据 + "换一批"，交互先跑通。
+ * 之前用的是 mock/home.ts 里的假商品（id 2001~2010），点进去是 2008.html 这种
+ * 数据库里不存在的 skuId，详情页自然显示「商品不存在」。
+ * 现在直接从检索引擎取真实商品（按热度排序），「换一批」= 翻到下一页真实结果。
  */
-const all = ref<GoodsCard[]>([...RECOMMEND_GOODS])
-const batch = ref(0)
-
 const LIST_SIZE = 10
 
-const visible = computed(() => {
-  const total = all.value.length
-  if (total === 0) return []
-  const offset = (batch.value * LIST_SIZE) % total
-  const result: GoodsCard[] = []
-  for (let i = 0; i < Math.min(LIST_SIZE, total); i += 1) {
-    const item = all.value[(offset + i) % total]
-    if (item) result.push(item)
+const all = ref<SkuEsModel[]>([])
+const pageNum = ref(1)
+const totalPages = ref(1)
+const loading = ref(true)
+
+const visible = computed(() => all.value.slice(0, LIST_SIZE))
+
+function formatPrice(value: number): string {
+  return Number(value ?? 0).toFixed(2)
+}
+
+async function load(page: number) {
+  loading.value = true
+  try {
+    const result = await searchProducts({ pageNum: page, sort: 'hotScore_desc' })
+    const items = result.product ?? []
+    if (items.length > 0) {
+      all.value = items
+      pageNum.value = page
+      totalPages.value = Math.max(1, Number(result.totalPages) || 1)
+    }
+  } catch {
+    // 检索服务不可用：保留已加载的数据（首次失败则整块不显示）
+  } finally {
+    loading.value = false
   }
-  return result
-})
+}
 
 function shuffle() {
-  // 洗牌 + 换批次，两种都有：洗牌换个组合，批次换个起点
-  const list = [...all.value]
-  for (let i = list.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1))
-    const a = list[i]
-    const b = list[j]
-    if (a && b) {
-      list[i] = b
-      list[j] = a
-    }
-  }
-  all.value = list
-  batch.value += 1
+  if (loading.value) return
+  const next = pageNum.value >= totalPages.value ? 1 : pageNum.value + 1
+  load(next)
 }
+
+onMounted(() => load(1))
 </script>
 
 <template>
-  <section class="recommend container card">
+  <section v-if="visible.length" class="recommend container card">
     <header class="recommend__head">
       <h2 class="recommend__title">为你推荐</h2>
       <span class="recommend__sub">根据你的浏览与购买偏好推荐</span>
-      <button type="button" class="recommend__refresh" @click="shuffle()">
+      <button type="button" class="recommend__refresh" :disabled="loading" @click="shuffle()">
         <span class="recommend__refresh-icon">⟳</span>
         换一批
       </button>
     </header>
 
     <ul class="recommend__grid">
-      <li v-for="item in visible" :key="item.id" class="card-item">
-        <RouterLink :to="`/${item.id}.html`" class="card-item__link">
-          <img :src="item.image" :alt="item.title" class="card-item__img" loading="lazy" />
-          <p class="card-item__title ellipsis-2">{{ item.title }}</p>
+      <li v-for="item in visible" :key="item.skuId" class="card-item">
+        <RouterLink :to="`/${item.skuId}.html`" class="card-item__link">
+          <img :src="item.skuImg" :alt="item.skuTitle" class="card-item__img" loading="lazy" />
+          <p class="card-item__title ellipsis-2">{{ item.skuTitle }}</p>
           <p class="card-item__price">
-            <span class="price">¥{{ item.price }}</span>
-            <s v-if="item.originPrice" class="price-origin">¥{{ item.originPrice }}</s>
+            <span class="price">¥{{ formatPrice(item.skuPrice) }}</span>
           </p>
-          <span class="card-item__tag">自营</span>
+          <span v-if="item.brandName" class="card-item__tag">{{ item.brandName }}</span>
         </RouterLink>
       </li>
     </ul>
@@ -114,9 +115,14 @@ function shuffle() {
   transition: all 0.2s;
 }
 
-.recommend__refresh:hover {
+.recommend__refresh:hover:not(:disabled) {
   border-color: var(--brand);
   color: var(--brand);
+}
+
+.recommend__refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .recommend__refresh-icon {
@@ -171,18 +177,18 @@ function shuffle() {
   font-size: 16px;
 }
 
-.card-item__price .price-origin {
-  font-size: 12px;
-}
-
 .card-item__tag {
   position: absolute;
   top: 16px;
   left: 16px;
+  max-width: 80px;
   padding: 1px 6px;
   border-radius: 2px;
   background: var(--brand);
   color: #fff;
   font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

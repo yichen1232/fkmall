@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import AuthPanel from '@/components/auth/AuthPanel.vue'
 import { useUserStore } from '@/stores/user'
 import { useCartStore } from '@/stores/cart'
 
@@ -45,12 +46,11 @@ async function submit() {
 </script>
 
 <template>
-  <div class="auth container">
-    <div class="auth__card">
-      <div class="auth__head">
-        <h1 class="auth__title">账号登录</h1>
-        <p class="auth__sub">登录后可同步购物车、查看订单</p>
-      </div>
+  <AuthPanel brand-title="欢迎回到方块商城" brand-desc="登录后可同步购物车、查看订单">
+    <div class="auth__head">
+      <h1 class="auth__title">账号登录</h1>
+      <p class="auth__sub">登录后可同步购物车、查看订单</p>
+    </div>
 
       <form class="auth__form" @submit.prevent="submit()">
         <label class="field">
@@ -71,33 +71,17 @@ async function submit() {
         </button>
       </form>
 
-      <div class="auth__foot">
-        <span>还没有账号？</span>
-        <RouterLink to="/reg.html" class="auth__link">免费注册</RouterLink>
-        <RouterLink to="/" class="auth__link auth__link--muted">先逛逛</RouterLink>
-      </div>
+    <div class="auth__foot">
+      <span>还没有账号？</span>
+      <RouterLink to="/reg.html" class="auth__link">免费注册</RouterLink>
+      <RouterLink to="/" class="auth__link auth__link--muted">先逛逛</RouterLink>
     </div>
-  </div>
+  </AuthPanel>
 </template>
 
 <style scoped>
-.auth {
-  display: flex;
-  justify-content: center;
-  padding: 48px 0 72px;
-}
-
-.auth__card {
-  width: 420px;
-  padding: 32px 36px 26px;
-  border-radius: var(--radius-lg);
-  background: var(--white);
-  box-shadow: var(--shadow-md);
-}
-
 .auth__head {
   margin-bottom: 22px;
-  text-align: center;
 }
 
 .auth__title {
