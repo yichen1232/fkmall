@@ -1,6 +1,7 @@
-// fkmall CI/CD：支持【全量】或【单服务】构建部署
-//   SERVICE = ALL         → 全量：mvn package + 全部镜像 + 全部 Deployment 滚动更新
-//   SERVICE = fkmall-xxx  → 只构建该服务（-pl :svc -am）+ 只更新该 Deployment
+// fkmall CI/CD：任务名决定构建范围（不再需要参数）
+//   fkmall-ci      → 全量：mvn package + 全部镜像 + 全部 Deployment 滚动更新
+//   fkmall-xxx     → 单服务：只构建该服务（-pl :svc -am）+ 只更新该 Deployment
+//   ruoyi-admin    → 单服务：只构建 RuoYi 后台
 
 def SERVICES = [
     'fkmall-auth-server',
@@ -16,17 +17,15 @@ def SERVICES = [
     'ruoyi-admin'
 ]
 
+def jobName = env.JOB_BASE_NAME ?: ''
+def SERVICE = (jobName == 'fkmall-ci' || jobName == 'fkmall-all') ? 'ALL' : jobName
+
 pipeline {
     agent any
 
     options {
         buildDiscarder(logRotator(numToKeepStr: '10'))
         disableConcurrentBuilds()
-    }
-
-    parameters {
-        choice(name: 'SERVICE', choices: ['ALL'] + SERVICES,
-               description: 'ALL = 全量构建；选单个服务则只构建并部署该服务')
     }
 
     environment {
@@ -36,14 +35,24 @@ pipeline {
     }
 
     stages {
+        stage('参数解析') {
+            steps {
+                script {
+                    if (SERVICE != 'ALL' && !SERVICES.contains(SERVICE)) {
+                        error "无法识别任务名 ${jobName}：应为 fkmall-ci（全量）或以下之一：${SERVICES.join(', ')}"
+                    }
+                    echo "任务 ${jobName} → 构建范围：${SERVICE == 'ALL' ? 'ALL(全量)' : SERVICE}"
+                }
+            }
+        }
+
         stage('Maven 打包') {
             steps {
                 script {
-                    if (params.SERVICE == 'ALL') {
+                    if (SERVICE == 'ALL') {
                         sh 'mvn -B -Dmaven.test.skip=true -T 2 package'
                     } else {
-                        def module = params.SERVICE == 'ruoyi-admin' ? ':ruoyi-admin' : ":${params.SERVICE}"
-                        sh "mvn -B -Dmaven.test.skip=true -pl ${module} -am package"
+                        sh "mvn -B -Dmaven.test.skip=true -pl :${SERVICE} -am package"
                     }
                 }
             }
@@ -52,7 +61,7 @@ pipeline {
         stage('构建并推送镜像') {
             steps {
                 script {
-                    def targets = params.SERVICE == 'ALL' ? SERVICES : [params.SERVICE]
+                    def targets = SERVICE == 'ALL' ? SERVICES : [SERVICE]
                     for (int i = 0; i < targets.size(); i++) {
                         def svc = targets[i]
                         def jar = svc == 'ruoyi-admin'
@@ -72,7 +81,7 @@ pipeline {
         stage('部署到 k3s') {
             steps {
                 script {
-                    def targets = params.SERVICE == 'ALL' ? SERVICES : [params.SERVICE]
+                    def targets = SERVICE == 'ALL' ? SERVICES : [SERVICE]
                     for (int i = 0; i < targets.size(); i++) {
                         def svc = targets[i]
                         sh "kubectl -n fkmall set image deploy/${svc} ${svc}=${REGISTRY}/${svc}:${TAG}"
