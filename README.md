@@ -92,5 +92,10 @@ fkmall/
 ├── Jenkinsfile           # CI/CD 流水线
 ├── pom.xml               # Maven 聚合 POM
 ├── 部署说明.md            # 部署文档
+├── LICENSE               # MIT 许可证
 └── README.md
 ```
+
+## License
+
+[MIT](./LICENSE) © 2026 yichen1232
