@@ -24,12 +24,13 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
          DefaultCookieSerializer cookieSerializer = new DefaultCookieSerializer();
 
          //放大作用域
-         cookieSerializer.setDomainName("fkmall.com");
+         cookieSerializer.setDomainName("fkmall.work");
+         cookieSerializer.setCookiePath("/");
          // Cookie 名必须和 auth（fkmallSessionConfig）、cart（fklSessionConfig）完全一致。
          // 认证服务写的是 FKMSESSION，Cookie 名不一致 → 订单服务读不到登录用户。
          // 现象：已经登录了，一进确认页还是被弹回登录页。
 
-         // 也不能写 ".fkmall.com"：Spring Session 3.x 的 validateDomain() 会因为首字符是点直接抛
+         // 也不能写 ".fkmall.work"：Spring Session 3.x 的 validateDomain() 会因为首字符是点直接抛
          // Invalid cookie domain（旧的 2.x 时代写法）
          cookieSerializer.setCookieName("FKMSESSION");
 

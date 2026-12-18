@@ -12,7 +12,7 @@ import org.springframework.session.web.http.DefaultCookieSerializer;
  *
  * <p>学到「秒杀 - 登录检查」那一节再补两个 Bean：
  * <ul>
- *   <li>{@code CookieSerializer}：Cookie 名 {@code FKMSESSION}、域 {@code fkmall.com}。
+ *   <li>{@code CookieSerializer}：Cookie 名 {@code FKMSESSION}、域 {@code fkmall.work}。
  *       必须和 auth / cart / order 完全一致，否则认证服务登录写下的 session
  *       在秒杀服务里读不到，现象是「明明登录了，秒杀一直提示未登录」。</li>
  *   <li>{@code springSessionDefaultRedisSerializer}：{@code GenericJackson2JsonRedisSerializer}，
@@ -31,10 +31,11 @@ public class FkmallSessionConfig {
 
         DefaultCookieSerializer cookieSerializer = new DefaultCookieSerializer();
 
-        //放大作用域：必须是本项目的域名和 Cookie 名（fkmall.com / FKMSESSION），
+        //放大作用域：必须是本项目的域名和 Cookie 名（fkmall.work / FKMSESSION），
         //和 auth / cart / order / member 保持一致；Cookie 名不一致就读不到登录态
-        cookieSerializer.setDomainName("fkmall.com");
+        cookieSerializer.setDomainName("fkmall.work");
         cookieSerializer.setCookieName("FKMSESSION");
+        cookieSerializer.setCookiePath("/");
 
         return cookieSerializer;
     }

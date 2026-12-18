@@ -23,7 +23,7 @@ import java.util.Map;
  * 请求里带的 memberId 一概不认 —— 否则改个 id 就能替别人领券。
  *
  * <p>登录态依赖启动类的 {@code @EnableRedisHttpSession} + config/FkmallSessionConfig
- * （Cookie 名 FKMSESSION、域 fkmall.com），和 auth / cart / order / member 读的是同一份 Redis session。
+ * （Cookie 名 FKMSESSION、域 fkmall.work），和 auth / cart / order / member 读的是同一份 Redis session。
  *
  * <p>路径在网关下的完整地址：/api/coupon/coupon/web/**
  *

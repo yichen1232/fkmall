@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
  * 请求体里带的 memberId 会被覆盖。老的控制器和后台页面一行不改。
  *
  * 依赖：member 模块启动类上有 @EnableRedisHttpSession，
- * Cookie 名/域和其他服务一致（FKMSESSION / fkmall.com），所以能读到 auth 写的登录态。
+ * Cookie 名/域和其他服务一致（FKMSESSION / fkmall.work），所以能读到 auth 写的登录态。
  */
 @RestController
 @RequestMapping("/member/web/address")

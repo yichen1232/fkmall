@@ -22,14 +22,17 @@ public class fklSessionConfig {
 
         DefaultCookieSerializer cookieSerializer = new DefaultCookieSerializer();
 
-        // 放大作用域：auth / product / search 都写 Domain=fkmall.com，购物车必须一致，
-        // 否则浏览器在 cart.fkmall.com 上不会带上认证服务写的那个 Cookie
-        // （注意不能写 ".fkmall.com"，Boot 3 的 DefaultCookieSerializer.validateDomain()
+        // 放大作用域：auth / product / search 都写 Domain=fkmall.work，购物车必须一致，
+        // 否则浏览器在 fkmall.work 上不会带上认证服务写的那个 Cookie
+        // （注意不能写 ".fkmall.work"，Boot 3 的 DefaultCookieSerializer.validateDomain()
         //   会因为首字符是点直接抛 Invalid cookie domain）
-        cookieSerializer.setDomainName("fkmall.com");
+        cookieSerializer.setDomainName("fkmall.work");
         // Cookie 名必须和 auth（FkmallAuthServerApplication 那套）完全一致，
         // 认证服务的 Cookie 名是 FKMSESSION，名字不一致就读不到登录用户
         cookieSerializer.setCookieName("FKMSESSION");
+        // Path 必须是 /：Spring Session 不写 Path 时浏览器按「当前请求路径的目录」记，
+        // 访问 /api/cart/web/list 时可能带不上登录态
+        cookieSerializer.setCookiePath("/");
 
         return cookieSerializer;
     }

@@ -20,7 +20,7 @@ import org.springframework.session.data.redis.config.annotation.web.http.EnableR
  * @EnableRedisHttpSession 必须加：C 端领券要知道"当前是谁"，
  * 登录态是 auth 服务写进 Redis 的 session，这里要读同一份。
  * 没有它 session 只存本机内存，永远取不到 loginUser。
- * Cookie 名/域/序列化器见 config/FkmallSessionConfig（FKMSESSION / fkmall.com）。
+ * Cookie 名/域/序列化器见 config/FkmallSessionConfig（FKMSESSION / fkmall.work）。
  */
 @EnableRedisHttpSession
 @EnableDiscoveryClient

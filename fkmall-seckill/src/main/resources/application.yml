@@ -69,7 +69,7 @@ spring:
       # 虚拟机上这个 redis 容器没设密码；如果以后加了，补 password: xxx
 
   # 单点登录：session 交给 Redis 存（配合启动类上的 @EnableRedisHttpSession）
-  # store-type 只是显式声明用哪种存储，真正的 Cookie 名/域在 config 里配（FKMSESSION / fkmall.com）
+  # store-type 只是显式声明用哪种存储，真正的 Cookie 名/域在 config 里配（FKMSESSION / fkmall.work）
   session:
     store-type: redis
     redis:

@@ -166,7 +166,7 @@ alipay:
   # 注意路径是 /payed/notify，前面不要加 /order（OrderPayedListener 没有类级前缀）。
   notify_url: http://127.0.0.1:9010/payed/notify
   # 同步通知：付款完成后浏览器跳回的页面
-  return_url: http://order.fkmall.com/paySuccess
+  return_url: https://order.fkmall.work/paySuccess
   gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
   sign_type: RSA2
   charset: utf-8

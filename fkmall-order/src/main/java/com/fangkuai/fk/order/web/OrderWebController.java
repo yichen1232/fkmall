@@ -30,7 +30,7 @@ public class OrderWebController {
      *     Host: 192.168.125.1:40000   -> Location: http://192.168.125.1:40000/cart.html
      * 所以写完整绝对 URL，Spring 检测到是绝对地址就原样发出，不经过 Tomcat 那段拼接。
      */
-    private static final String TO_TRADE_URL = "http://order.fkmall.com/toTrade";
+    private static final String TO_TRADE_URL = "https://order.fkmall.work/toTrade";
 
     private final OrderService orderService;
 
@@ -51,7 +51,7 @@ public class OrderWebController {
 
     /**
      * 提交订单
-     * 路径必须和 confirm.html 里 <form action="http://order.fkmall.com/submitOrder"> 一致
+     * 路径必须和 confirm.html 里 <form action="https://order.fkmall.work/submitOrder"> 一致
      * （之前写成了 /submirOrder，submit 拼错，表单提交会 404）
      */
     @PostMapping("/submitOrder")

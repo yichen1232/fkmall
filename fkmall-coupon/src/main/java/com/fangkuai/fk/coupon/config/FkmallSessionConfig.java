@@ -24,9 +24,10 @@ public class FkmallSessionConfig {
     @Bean
     public CookieSerializer cookieSerializer() {
         DefaultCookieSerializer cookieSerializer = new DefaultCookieSerializer();
-        // 放大到 fkmall.com 域，子域（fkmall.com / auth.fkmall.com / ...）才会带上同一个 Cookie
-        cookieSerializer.setDomainName("fkmall.com");
+        // 放大到 fkmall.work 域，子域（fkmall.work / auth.fkmall.work / ...）才会带上同一个 Cookie
+        cookieSerializer.setDomainName("fkmall.work");
         cookieSerializer.setCookieName("FKMSESSION");
+        cookieSerializer.setCookiePath("/");
 
         return cookieSerializer;
     }
