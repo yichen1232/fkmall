@@ -295,8 +295,8 @@ public class WebOrderController {
      * 支付结果查询（Vue 支付结果页 /pay/success 用）
      *
      * 支付宝付完款会把浏览器跳回 alipay.return_url，并带上 out_trade_no / trade_no / total_amount。
-     * 但异步 notify_url 是 http://127.0.0.1:9010/payed/notify，支付宝服务器访问不到本机，
-     * 所以「改订单状态」只能靠同步跳回时**主动查一次**支付宝（官方推荐的异步+主动双保险）。
+     * 异步 notify_url（公网 https 地址）可能比浏览器跳转慢甚至失败，
+     * 所以这里在同步跳回时再**主动查一次**支付宝（官方推荐的异步+主动双保险）。
      *
      * 这段逻辑老 paySuccess.html 里已经有一份（PayWebController.paySuccess，直接渲染页面），
      * 这里只是给 Vue 版补一个 JSON 版本：同样调 alipayTemplate.queryPayResult + orderService.handlePayResult，

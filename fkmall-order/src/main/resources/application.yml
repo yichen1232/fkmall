@@ -158,16 +158,22 @@ seata:
 #   写成 gateway_url 会规范化成 gatewayurl，对不上 -> 静默为 null，签名时才报错。
 alipay:
   # 沙箱 APPID（不是敏感信息，可以留在本地当默认值）
-  app_id: 9021000173667766
-  # ↓ 以下三项从 Nacos 下发，本地留空
-  merchant_private_key:
-  alipay_public_key:
-  # 异步通知：付款后支付宝回调这个地址，必须公网可达（本地要内网穿透到 9010）。
+  app_id: ${ALIPAY_APP_ID:9021000173667766}
+  # ↓ 密钥从 Nacos 下发（生产真正生效）；k8s 里也可以用环境变量注入。
+  #   注意：Nacos 里如果写了同名的空值，会覆盖这里的默认值，此时代码会回退读取环境变量。
+  #   沙箱密钥：支付宝开放平台 → 沙箱应用 → 开发信息 → 接口加签方式（自定义密钥 / RSA2）
+  #   merchant_private_key 填「应用私钥」（PKCS8，-----BEGIN PRIVATE KEY-----），
+  #   alipay_public_key 填「支付宝公钥」（不是应用公钥）。留空时支付会直接报 privateKeySize=0。
+  merchant_private_key: ${ALIPAY_MERCHANT_PRIVATE_KEY:}
+  alipay_public_key: ${ALIPAY_PUBLIC_KEY:}
+  # 异步通知：支付宝服务器 POST 回调这个地址，必须是公网可达的 https 地址。
+  # 之前写 127.0.0.1:9010，支付宝服务器访问不到，订单状态永远只能靠同步跳转主动查单兜底。
+  # 走网关 order_host_route（Host=order.fkmall.work → fkmall-order）；
   # 注意路径是 /payed/notify，前面不要加 /order（OrderPayedListener 没有类级前缀）。
-  notify_url: http://127.0.0.1:9010/payed/notify
-  # 同步通知：付款完成后浏览器跳回的页面
-  return_url: https://order.fkmall.work/paySuccess
-  gateway-url: https://openapi-sandbox.dl.alipaydev.com/gateway.do
+  notify_url: ${ALIPAY_NOTIFY_URL:https://order.fkmall.work/payed/notify}
+  # 同步通知：付款完成后浏览器跳回的页面（Vue 支付结果页 /paySuccess）
+  return_url: ${ALIPAY_RETURN_URL:https://order.fkmall.work/paySuccess}
+  gateway-url: ${ALIPAY_GATEWAY_URL:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
   sign_type: RSA2
   charset: utf-8
   timeout: 30m

@@ -51,7 +51,13 @@ public class OrderPayedListener {
             params.put(name, valueStr);
         }
 
-        boolean signVerified = AlipaySignature.rsaCheckV1(params, alipayTemplate.getAlipay_public_key(),
+        String alipayPublicKey = alipayTemplate.effectiveAlipayPublicKey();
+        if (alipayPublicKey == null || alipayPublicKey.isEmpty()) {
+            // 没配支付宝公钥无法验签，不能放行任何回调
+            System.out.println("异步通知验签失败：alipay.alipay_public_key 未配置");
+            return "error";
+        }
+        boolean signVerified = AlipaySignature.rsaCheckV1(params, alipayPublicKey,
                 alipayTemplate.getCharset(), alipayTemplate.getSign_type()); //调用SDK验证签名
 
         if (signVerified) {

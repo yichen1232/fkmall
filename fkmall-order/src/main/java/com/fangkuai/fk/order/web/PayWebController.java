@@ -51,7 +51,7 @@ public class PayWebController {
      *   out_trade_no=订单号 & total_amount=金额 & trade_no=支付宝流水号 & sign=签名 ...
      *
      * 这里做两件事：
-     *   1) 主动查一次支付结果，把订单状态纠正成"已付款"（异步 notify 到不了 127.0.0.1，只能靠这个兜底）
+     *   1) 主动查一次支付结果，把订单状态纠正成"已付款"（即使异步 notify 还没到也能兜底）
      *   2) 渲染 paySuccess.html 给用户看
      */
     @GetMapping("/paySuccess")
