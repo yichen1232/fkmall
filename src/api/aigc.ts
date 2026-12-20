@@ -115,3 +115,54 @@ export async function streamAigcChat(options: {
   // 流结束时处理没有以空行结尾的最后一个事件
   if (buffer.trim()) dispatch(buffer)
 }
+
+/* ======================= 登录用户的历史会话记录 ======================= */
+
+export interface AigcSession {
+  conversationId: string
+  title: string
+  updatedAt: number
+}
+
+export interface AigcHistoryMessage {
+  role: 'user' | 'assistant'
+  content: string
+  products?: AigcProductCard[] | null
+  createTime?: number
+}
+
+interface AigcR<T> {
+  code?: number
+  msg?: string
+  data?: T
+}
+
+function assertOk(data: AigcR<unknown>) {
+  if (data?.code !== 0) {
+    throw new Error(data?.msg || '请求失败')
+  }
+}
+
+/** 当前登录用户的历史会话列表（后端只从 FKMSESSION 取会员，未登录返回 code=401） */
+export async function fetchAigcSessions(): Promise<AigcSession[]> {
+  const { data } = await http.get<AigcR<AigcSession[]>>('/aigc/web/sessions')
+  assertOk(data)
+  return Array.isArray(data.data) ? data.data : []
+}
+
+/** 某个历史会话的消息列表 */
+export async function fetchAigcSessionMessages(conversationId: string): Promise<AigcHistoryMessage[]> {
+  const { data } = await http.get<AigcR<AigcHistoryMessage[]>>(
+    `/aigc/web/sessions/${encodeURIComponent(conversationId)}/messages`,
+  )
+  assertOk(data)
+  return Array.isArray(data.data) ? data.data : []
+}
+
+/** 删除某个历史会话 */
+export async function deleteAigcSession(conversationId: string): Promise<void> {
+  const { data } = await http.delete<AigcR<string>>(
+    `/aigc/web/sessions/${encodeURIComponent(conversationId)}`,
+  )
+  assertOk(data)
+}

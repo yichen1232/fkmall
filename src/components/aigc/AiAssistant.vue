@@ -2,11 +2,16 @@
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import {
+  deleteAigcSession,
+  fetchAigcSessionMessages,
+  fetchAigcSessions,
   fetchHotQuestions,
   streamAigcChat,
   type AigcProductCard,
+  type AigcSession,
   type AigcStreamEvent,
 } from '@/api/aigc'
+import { useUserStore } from '@/stores/user'
 import { assistantOpen, closeAssistant, openAssistant, toggleAssistant } from './assistantState'
 
 interface ChatMessage {
@@ -18,6 +23,8 @@ interface ChatMessage {
 }
 
 const STORAGE_KEY = 'fkmall_aigc_conversation_id'
+
+const user = useUserStore()
 
 const DEFAULT_HOT_QUESTIONS = [
   '帮我推荐一款适合送长辈的礼物',
@@ -172,6 +179,77 @@ function newConversation() {
   input.value = ''
 }
 
+/* ======================= 登录用户的历史会话 ======================= */
+
+const historyOpen = ref(false)
+const sessions = ref<AigcSession[]>([])
+const sessionsLoading = ref(false)
+const historyError = ref('')
+
+function formatTime(value: number | undefined) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  const hour = String(date.getHours()).padStart(2, '0')
+  const minute = String(date.getMinutes()).padStart(2, '0')
+  return `${month}-${day} ${hour}:${minute}`
+}
+
+async function loadSessions() {
+  if (!user.isLogin) return
+  sessionsLoading.value = true
+  historyError.value = ''
+  try {
+    sessions.value = await fetchAigcSessions()
+  } catch (error) {
+    historyError.value = (error as Error)?.message || '加载历史会话失败'
+  } finally {
+    sessionsLoading.value = false
+  }
+}
+
+function toggleHistory() {
+  if (!user.isLogin) return
+  historyOpen.value = !historyOpen.value
+  if (historyOpen.value) void loadSessions()
+}
+
+async function openSession(session: AigcSession) {
+  if (streaming.value) stop()
+  historyError.value = ''
+  try {
+    const records = await fetchAigcSessionMessages(session.conversationId)
+    setConversationId(session.conversationId)
+    messages.value = records.map((record) => ({
+      id: nextId(),
+      role: record.role,
+      content: record.content,
+      products: record.products ?? undefined,
+    }))
+    if (!messages.value.length) messages.value = [createWelcome()]
+    historyOpen.value = false
+    scrollToBottom()
+  } catch (error) {
+    historyError.value = (error as Error)?.message || '加载会话消息失败'
+  }
+}
+
+async function removeSession(session: AigcSession) {
+  if (!window.confirm(`删除会话「${session.title}」？`)) return
+  try {
+    await deleteAigcSession(session.conversationId)
+    sessions.value = sessions.value.filter((item) => item.conversationId !== session.conversationId)
+    if (conversationId.value === session.conversationId) {
+      setConversationId('')
+      messages.value = [createWelcome()]
+    }
+  } catch (error) {
+    historyError.value = (error as Error)?.message || '删除会话失败'
+  }
+}
+
 onMounted(async () => {
   const remote = await fetchHotQuestions()
   if (remote.length) hotQuestions.value = remote
@@ -188,6 +266,18 @@ watch(assistantOpen, (open) => {
   scrollToBottom()
   void nextTick(() => inputRef.value?.focus())
 })
+
+// 退出登录后清空当前对话，避免下一个使用浏览器的人看到上一位用户的聊天内容
+watch(
+  () => user.isLogin,
+  (isLogin, wasLogin) => {
+    if (wasLogin && !isLogin) {
+      historyOpen.value = false
+      sessions.value = []
+      newConversation()
+    }
+  },
+)
 </script>
 
 <template>
@@ -220,6 +310,15 @@ watch(assistantOpen, (open) => {
           </div>
         </div>
         <div class="panel__actions">
+          <button
+            v-if="user.isLogin"
+            type="button"
+            class="panel__icon-btn"
+            :title="historyOpen ? '返回当前对话' : '历史会话'"
+            @click="toggleHistory()"
+          >
+            {{ historyOpen ? '对话' : '历史' }}
+          </button>
           <button type="button" class="panel__icon-btn" title="开始新会话" @click="newConversation()">
             新会话
           </button>
@@ -230,6 +329,37 @@ watch(assistantOpen, (open) => {
       </header>
 
       <div ref="listRef" class="panel__messages" aria-live="polite">
+        <template v-if="historyOpen">
+          <div class="history">
+            <div class="history__head">
+              <p class="history__title">历史会话</p>
+              <button type="button" class="history__link" @click="loadSessions()">刷新</button>
+            </div>
+            <p v-if="sessionsLoading" class="history__hint">加载中…</p>
+            <p v-else-if="historyError" class="history__hint history__hint--error">{{ historyError }}</p>
+            <p v-else-if="!sessions.length" class="history__hint">
+              还没有历史会话，登录后发送第一条消息会自动记录。
+            </p>
+            <ul v-else class="history__list">
+              <li v-for="session in sessions" :key="session.conversationId" class="history__item">
+                <button type="button" class="history__open" @click="openSession(session)">
+                  <span class="history__name">{{ session.title }}</span>
+                  <span class="history__time">{{ formatTime(session.updatedAt) }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="history__delete"
+                  title="删除会话"
+                  @click="removeSession(session)"
+                >
+                  删
+                </button>
+              </li>
+            </ul>
+          </div>
+        </template>
+
+        <template v-else>
         <div
           v-for="message in messages"
           :key="message.id"
@@ -276,6 +406,7 @@ watch(assistantOpen, (open) => {
             {{ question }}
           </button>
         </div>
+        </template>
       </div>
 
       <footer class="panel__footer">
@@ -307,7 +438,9 @@ watch(assistantOpen, (open) => {
             发送
           </button>
         </div>
-        <p class="panel__tip">AI 生成内容仅供参考，商品价格与库存以详情页为准</p>
+        <p class="panel__tip">
+          AI 生成内容仅供参考，商品价格与库存以详情页为准<span v-if="!user.isLogin">；登录后可保存会话记录</span>
+        </p>
       </footer>
     </section>
   </div>
@@ -656,6 +789,102 @@ watch(assistantOpen, (open) => {
   color: var(--text-3);
   font-size: 11px;
   text-align: center;
+}
+
+.history {
+  padding: 2px 2px 8px;
+}
+
+.history__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.history__title {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.history__link {
+  color: var(--brand);
+  font-size: 12px;
+}
+
+.history__hint {
+  padding: 18px 8px;
+  color: var(--text-3);
+  font-size: 12px;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.history__hint--error {
+  color: var(--brand-dark);
+}
+
+.history__list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history__item {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.history__open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--white);
+  text-align: left;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.history__open:hover {
+  border-color: #ffd4d1;
+  box-shadow: var(--shadow-sm);
+}
+
+.history__name {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 12px;
+  line-height: 1.5;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.history__time {
+  color: var(--text-3);
+  font-size: 11px;
+}
+
+.history__delete {
+  flex: 0 0 auto;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-3);
+  font-size: 12px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.history__delete:hover {
+  background: var(--brand-tint);
+  color: var(--brand);
 }
 
 @media (max-width: 560px) {
