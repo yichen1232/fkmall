@@ -10,12 +10,28 @@
 
 ## 接口
 
+### C 端 AI 导购/客服（fk-vue 调用）
+
+| 方法 | 网关路径 | 说明 |
+|---|---|---|
+| POST | `/api/aigc/web/chat/stream` | SSE 流式对话，`{ "message": "帮我推荐一款手机", "conversationId": "可选" }`；事件类型 `delta / cards / done / error` |
+| GET | `/api/aigc/web/hot-questions` | 聊天面板的推荐问题（Nacos `fkmall.aigc.hot-questions`） |
+
+- 对话时模型会自动调用 `searchProducts` 工具，通过 Feign 调 `fkmall-search` 的 `/search/web/list` 查真实商品；
+- 商品结果随 `cards` 事件返回（`skuId/title/image/price/hasStock/brandName`），fk-vue 渲染成可点击卡片，跳 `/item/{skuId}`；
+- 当前为导购 + FAQ 客服范围：**不带登录态/订单查询**，用户问订单、物流时回复引导去「我的订单」；
+- 会话记忆目前是进程内内存（`InMemoryChatMemoryRepository`），按 `conversationId` 保存最近 N 条消息，重启清空。
+
+### 通用/调试接口
+
 | 方法 | 网关路径 | 说明 |
 |---|---|---|
 | GET | `/api/aigc/ping` | 冒烟测试/探针，返回当前加载的模型名，不调百炼 |
-| POST | `/api/aigc/chat` | 文本对话，`{ "message": "你好", "conversationId": "可选" }` |
+| POST | `/api/aigc/chat` | 同步文本对话，`{ "message": "你好", "conversationId": "可选" }` |
 | POST | `/api/aigc/image` | 文生图，`{ "prompt": "一只橘猫，电商主图风格" }` |
 | DELETE | `/api/aigc/chat/{conversationId}` | 清除某个会话的记忆 |
+
+前端入口：`部署/fk-vue/src/components/aigc/AiAssistant.vue`（挂载在 `DefaultLayout.vue`，全站右下角悬浮“AI 客服”按钮；`SideToolbar.vue` 的“AI客服”也会打开同一个面板）。
 
 返回格式沿用 `com.fangkuai.common.utils.R`：`code=0` 成功，失败时 `code=400/500`、`msg` 为中文提示。
 
@@ -67,9 +83,13 @@ spring:
           n: 1
 fkmall:
   aigc:
-    system-prompt: |
-      你是方块商城的 AI 购物助手，请用简洁、友好的中文回答用户问题。
-      不要编造不存在的商品、价格、订单或优惠信息。
+    # 系统提示词（业务话术）由业务方在 Nacos 中维护，完整模板见 nacos/fkmall-aigc.yaml
+    # 注意：如果希望模型推荐商品时调用 searchProducts，请在提示词里补一句工具使用规则
+    hot-questions:
+      - 帮我推荐一款适合送长辈的礼物
+      - 有什么性价比高的手机推荐？
+      - 最近有什么优惠活动？
+      - 怎么申请退换货？
     memory-max-messages: 20
 ```
 

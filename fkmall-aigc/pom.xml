@@ -65,6 +65,12 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
+        <!-- C 端导购工具要调 fkmall-search 的检索接口：OpenFeign + Nacos 负载均衡 -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+
         <!-- 阿里云百炼（DashScope）接入：自动装配 DashScopeChatModel / DashScopeImageModel，
              配置前缀 spring.ai.dashscope.*，真实 API Key 放 Nacos 的 fkmall-aigc.yaml -->
         <dependency>

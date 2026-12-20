@@ -8,6 +8,10 @@ spring:
   config:
     import:
       - nacos:fkmall-aigc.yaml
+  mvc:
+    async:
+      # C 端 SSE 流式对话：单次生成可能持续较久，避免 Servlet 异步请求默认超时截断
+      request-timeout: 180000
   cloud:
     # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858
     sentinel:
