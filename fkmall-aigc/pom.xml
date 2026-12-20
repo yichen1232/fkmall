@@ -71,6 +71,16 @@
             <artifactId>spring-cloud-starter-openfeign</artifactId>
         </dependency>
 
+        <!-- 登录态 + 会话记录 + 会话记忆 + 配额计数都放 Redis -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-redis</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.session</groupId>
+            <artifactId>spring-session-data-redis</artifactId>
+        </dependency>
+
         <!-- 阿里云百炼（DashScope）接入：自动装配 DashScopeChatModel / DashScopeImageModel，
              配置前缀 spring.ai.dashscope.*，真实 API Key 放 Nacos 的 fkmall-aigc.yaml -->
         <dependency>

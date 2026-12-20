@@ -1,6 +1,8 @@
 package com.fangkuai.fk.aigc.service.impl;
 
 import com.fangkuai.fk.aigc.service.AigcChatStreamService;
+import com.fangkuai.fk.aigc.service.AigcHistoryService;
+import com.fangkuai.fk.aigc.support.AigcConversationUtils;
 import com.fangkuai.fk.aigc.tools.AigcToolResultHolder;
 import com.fangkuai.fk.aigc.tools.ProductTools;
 import com.fangkuai.fk.aigc.vo.AigcChatRequest;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -30,8 +33,8 @@ import java.util.UUID;
  *   <li>error：调用失败（已转成可读中文，不把异常堆栈发给前端）</li>
  * </ul>
  *
- * <p>当前会话记忆在进程内存（MessageWindowChatMemory），同一 conversationId 的上下文
- * 仍在内存里；重启/多副本时记忆不共享（后续可换 Redis）。
+ * <p>登录用户：会话记忆存 Redis + 保存历史会话记录（aigc:history:{memberId}:{conversationId}）；
+ * 游客：只允许当前对话，记忆在进程内，不保存历史会话记录。
  *
  * @author fk
  */
@@ -44,36 +47,53 @@ public class AigcChatStreamServiceImpl implements AigcChatStreamService {
 
     private final ProductTools productTools;
 
+    private final AigcHistoryService aigcHistoryService;
+
     @Override
-    public Flux<AigcStreamEvent> chatStream(AigcChatRequest request) {
-        String conversationId = StringUtils.hasText(request.getConversationId())
-                ? request.getConversationId().trim()
-                : UUID.randomUUID().toString();
+    public Flux<AigcStreamEvent> chatStream(AigcChatRequest request, Long memberId) {
+        String rawConversationId = AigcConversationUtils.normalize(request.getConversationId());
+        String memoryConversationId = memberId != null
+                ? AigcConversationUtils.memberConversationId(memberId, rawConversationId)
+                : AigcConversationUtils.guestConversationId(rawConversationId);
         String requestId = UUID.randomUUID().toString();
+        StringBuilder answer = new StringBuilder();
 
         return aigcChatClient.prompt()
                 .user(request.getMessage())
                 .tools(productTools)
                 .toolContext(Map.of(ProductTools.REQUEST_ID_KEY, requestId))
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId))
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, memoryConversationId))
                 .stream()
                 .chatResponse()
                 .mapNotNull(this::extractDelta)
                 .filter(StringUtils::hasText)
-                .map(AigcStreamEvent::delta)
+                .map(delta -> {
+                    answer.append(delta);
+                    return AigcStreamEvent.delta(delta);
+                })
                 .concatWith(Flux.defer(() -> {
                     List<ProductCard> cards = AigcToolResultHolder.remove(requestId);
-                    if (cards == null || cards.isEmpty()) {
-                        return Flux.just(AigcStreamEvent.done(conversationId));
+                    // 只有登录用户才保存历史会话记录
+                    if (memberId != null) {
+                        try {
+                            aigcHistoryService.saveTurn(memberId, rawConversationId,
+                                    request.getMessage(), answer.toString(), cards);
+                        } catch (Exception e) {
+                            log.warn("【AIGC】保存历史会话失败 memberId={}, conversationId={}: {}",
+                                    memberId, rawConversationId, e.getMessage());
+                        }
                     }
-                    return Flux.just(
-                            AigcStreamEvent.cards(conversationId, cards),
-                            AigcStreamEvent.done(conversationId)
-                    );
+
+                    List<AigcStreamEvent> tail = new ArrayList<>(2);
+                    if (cards != null && !cards.isEmpty()) {
+                        tail.add(AigcStreamEvent.cards(rawConversationId, cards));
+                    }
+                    tail.add(AigcStreamEvent.done(rawConversationId));
+                    return Flux.fromIterable(tail);
                 }))
                 .onErrorResume(ex -> {
-                    log.warn("【AIGC】C 端流式对话失败 conversationId={}, msg={}", conversationId, ex.getMessage());
-                    return Flux.just(AigcStreamEvent.error(conversationId, "AI 导购暂时开小差了，请稍后再试"));
+                    log.warn("【AIGC】C 端流式对话失败 conversationId={}, msg={}", rawConversationId, ex.getMessage());
+                    return Flux.just(AigcStreamEvent.error(rawConversationId, "AI 导购暂时开小差了，请稍后再试"));
                 })
                 .doFinally(signalType -> AigcToolResultHolder.clear(requestId));
     }

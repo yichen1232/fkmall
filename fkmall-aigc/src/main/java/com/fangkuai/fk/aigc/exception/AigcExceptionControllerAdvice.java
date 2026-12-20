@@ -39,6 +39,13 @@ public class AigcExceptionControllerAdvice {
         return R.error(500, e.getMessage());
     }
 
+    /** AI 使用次数超过配额度 */
+    @ExceptionHandler(AigcQuotaException.class)
+    public R handleQuotaException(AigcQuotaException e) {
+        log.warn("AIGC 配额超限: {}", e.getMessage());
+        return R.error(429, e.getMessage());
+    }
+
     /** 兜底：真异常不把堆栈细节返回给前端 */
     @ExceptionHandler(Throwable.class)
     public R handleException(Throwable throwable) {

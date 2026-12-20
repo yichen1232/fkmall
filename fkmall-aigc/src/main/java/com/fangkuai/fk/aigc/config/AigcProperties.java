@@ -38,8 +38,30 @@ public class AigcProperties {
      */
     private String systemPrompt = "你是方块商城的 AI 导购与客服助手，请用简洁、友好的中文回答用户问题。";
 
-    /** 单个会话保留的最大消息条数（内存记忆，服务重启后清空） */
+    /** 单个会话保留的最大消息条数（登录用户存 Redis，重启不丢；游客存进程内存） */
     private int memoryMaxMessages = 20;
+
+    /** AI 对话配额（按用户/游客 IP 固定窗口计数，Redis 实现） */
+    private Quota quota = new Quota();
+
+    @Data
+    public static class Quota {
+
+        private boolean enabled = true;
+
+        /** 登录用户：每分钟最多提问几次 */
+        private int memberPerMinute = 20;
+
+        /** 登录用户：每天最多提问几次 */
+        private int memberPerDay = 300;
+
+        /** 游客（按 IP）：每分钟最多提问几次 */
+        private int guestPerMinute = 10;
+
+        /** 游客（按 IP）：每天最多提问几次 */
+        private int guestPerDay = 100;
+
+    }
 
     /** C 端聊天面板的推荐问题 */
     private List<String> hotQuestions = new ArrayList<>(List.of(

@@ -1,21 +1,19 @@
 package com.fangkuai.fk.aigc.service.impl;
 
 import com.fangkuai.fk.aigc.service.AigcChatService;
+import com.fangkuai.fk.aigc.support.AigcConversationUtils;
 import com.fangkuai.fk.aigc.vo.AigcChatRequest;
 import com.fangkuai.fk.aigc.vo.AigcChatResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
-
-import java.util.UUID;
 
 /**
- * AIGC - 文本对话服务实现
+ * AIGC - 文本对话服务实现（调试/通用同步对话接口）
  *
- * <p>走 Spring AI 的 ChatClient，模型是 Nacos 里 spring.ai.dashscope.chat.options.model
- * 配置的百炼通义千问。
+ * <p>该接口不承载 C 端历史会话，统一按游客会话处理（进程内记忆，不落 Redis 历史记录），
+ * 避免外部调用方传任意 conversationId 串到登录用户或他人的记忆。
  *
  * @author fk
  */
@@ -29,25 +27,22 @@ public class AigcChatServiceImpl implements AigcChatService {
 
     @Override
     public AigcChatResponse chat(AigcChatRequest request) {
-        String conversationId = StringUtils.hasText(request.getConversationId())
-                ? request.getConversationId().trim()
-                : UUID.randomUUID().toString();
+        String rawConversationId = AigcConversationUtils.normalize(request.getConversationId());
+        String memoryConversationId = AigcConversationUtils.guestConversationId(rawConversationId);
 
         String answer = aigcChatClient.prompt()
                 .user(request.getMessage())
-                // MessageChatMemoryAdvisor 从 advisor param 里取会话 ID，决定读写哪段记忆
-                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, conversationId))
+                .advisors(advisor -> advisor.param(ChatMemory.CONVERSATION_ID, memoryConversationId))
                 .call()
                 .content();
 
-        return new AigcChatResponse(conversationId, answer);
+        return new AigcChatResponse(rawConversationId, answer);
     }
 
     @Override
     public void clearConversation(String conversationId) {
-        if (StringUtils.hasText(conversationId)) {
-            chatMemory.clear(conversationId.trim());
-        }
+        String rawConversationId = AigcConversationUtils.normalize(conversationId);
+        chatMemory.clear(AigcConversationUtils.guestConversationId(rawConversationId));
     }
 
 }

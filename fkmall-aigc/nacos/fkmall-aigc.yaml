@@ -7,6 +7,19 @@
 # 建议在阿里云百炼控制台给 Key 设置用量额度/子账号最小权限。
 # ============================================================
 spring:
+  # Redis：读 C 端登录态（FKMSESSION）、保存登录用户会话记录/记忆、配额计数
+  # 线上生产用 fkmall-redis，密码与会话 Cookie 和 gateway 的 fkmall-gateway.yaml 保持一致
+  data:
+    redis:
+      host: fkmall-redis
+      port: 6379
+      password: 请替换为生产Redis密码
+      database: 0
+      timeout: 3000ms
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
   ai:
     dashscope:
       # 阿里云百炼控制台 -> API-KEY 管理 里创建
@@ -107,5 +120,12 @@ fkmall:
       - 有什么性价比高的手机推荐？
       - 最近有什么优惠活动？
       - 怎么申请退换货？
-    # 每个会话保留的最大消息条数（内存记忆）
+    # 每个会话保留的最大消息条数（登录用户存 Redis，游客存进程内存）
     memory-max-messages: 20
+    # AI 对话配额（游客按 IP、登录用户按会员 id）
+    quota:
+      enabled: true
+      member-per-minute: 20
+      member-per-day: 300
+      guest-per-minute: 10
+      guest-per-day: 100

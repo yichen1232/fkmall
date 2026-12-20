@@ -4,6 +4,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.openfeign.EnableFeignClients;
+import org.springframework.session.data.redis.config.annotation.web.http.EnableRedisHttpSession;
 
 /**
  * 方块商城 - AIGC 服务启动类
@@ -16,6 +17,7 @@ import org.springframework.cloud.openfeign.EnableFeignClients;
  *
  * @author fk
  */
+@EnableRedisHttpSession
 @EnableDiscoveryClient
 @EnableFeignClients
 @SpringBootApplication

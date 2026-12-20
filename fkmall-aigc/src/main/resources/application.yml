@@ -12,6 +12,18 @@ spring:
     async:
       # C 端 SSE 流式对话：单次生成可能持续较久，避免 Servlet 异步请求默认超时截断
       request-timeout: 180000
+  # Redis：读登录态（Spring Session）、保存登录用户的会话记录/记忆、配额计数。
+  # 本地默认值；线上 Nacos 的 fkmall-aigc.yaml 会覆盖成 fkmall-redis 的地址和密码。
+  data:
+    redis:
+      host: 192.168.150.103
+      port: 6379
+      database: 0
+      timeout: 3000ms
+  session:
+    store-type: redis
+    redis:
+      flush-mode: on_save
   cloud:
     # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858
     sentinel:

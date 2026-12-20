@@ -2,8 +2,8 @@ package com.fangkuai.fk.aigc.config;
 
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
+import com.fangkuai.fk.aigc.memory.RedisChatMemoryRepository;
 import org.springframework.ai.chat.memory.ChatMemory;
-import org.springframework.ai.chat.memory.InMemoryChatMemoryRepository;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -31,14 +31,15 @@ public class AigcAiConfig {
 
     /**
      * 会话记忆：只保留最近 memory-max-messages 条，避免长会话把 token 打爆。
-     * 默认用的 InMemoryChatMemoryRepository 是 ConcurrentHashMap，多实例部署时各存各的；
-     * 以后要做多实例共享，把这里换成 Redis / MySQL 的 ChatMemoryRepository 实现即可。
+     * 登录用户（conversationId 以 member: 开头）存 Redis，重启/多实例共享；
+     * 游客（guest: 开头）只存进程内内存，不落 Redis，也不会有历史会话记录。
      */
     @Bean
-    public ChatMemory chatMemory(AigcProperties properties) {
+    public ChatMemory chatMemory(AigcProperties properties,
+                                 RedisChatMemoryRepository chatMemoryRepository) {
         int maxMessages = properties.getMemoryMaxMessages() > 0 ? properties.getMemoryMaxMessages() : 20;
         return MessageWindowChatMemory.builder()
-                .chatMemoryRepository(new InMemoryChatMemoryRepository())
+                .chatMemoryRepository(chatMemoryRepository)
                 .maxMessages(maxMessages)
                 .build();
     }

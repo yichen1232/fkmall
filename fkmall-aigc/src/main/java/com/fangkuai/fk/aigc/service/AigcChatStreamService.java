@@ -11,6 +11,11 @@ import reactor.core.publisher.Flux;
  */
 public interface AigcChatStreamService {
 
-    Flux<AigcStreamEvent> chatStream(AigcChatRequest request);
+    /**
+     * C 端 SSE 流式对话，返回 delta / cards / done / error 事件流
+     *
+     * @param memberId 当前登录会员 id；游客为 null（游客不保存历史会话记录）
+     */
+    Flux<AigcStreamEvent> chatStream(AigcChatRequest request, Long memberId);
 
 }
