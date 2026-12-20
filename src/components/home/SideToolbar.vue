@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 import { useCartStore } from '@/stores/cart'
+import { openAssistant } from '@/components/aigc/assistantState'
 
 /**
  * 右侧悬浮工具条
@@ -26,14 +27,14 @@ onBeforeUnmount(() => window.removeEventListener('scroll', onScroll))
 
 <template>
   <aside class="toolbar">
-    <RouterLink to="/service" class="tool" title="客户服务">
+    <button type="button" class="tool" title="AI 客户服务" @click="openAssistant()">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path
           d="M4 3h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-7l-5 4v-4H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"
         />
       </svg>
-      <span class="tool__label">客服</span>
-    </RouterLink>
+      <span class="tool__label">AI客服</span>
+    </button>
 
     <RouterLink to="/cart.html" class="tool" title="我的购物车">
       <svg viewBox="0 0 24 24" aria-hidden="true">

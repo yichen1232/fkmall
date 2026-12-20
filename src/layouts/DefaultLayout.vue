@@ -7,6 +7,7 @@ import SiteHeader from '@/components/home/SiteHeader.vue'
 import NavStrip from '@/components/home/NavStrip.vue'
 import SiteFooter from '@/components/home/SiteFooter.vue'
 import SideToolbar from '@/components/home/SideToolbar.vue'
+import AiAssistant from '@/components/aigc/AiAssistant.vue'
 import { useUserStore } from '@/stores/user'
 import { useCartStore } from '@/stores/cart'
 
@@ -52,6 +53,8 @@ onMounted(async () => {
     <SiteFooter v-if="!isAuthPage" />
     <!-- 右侧悬浮工具条 -->
     <SideToolbar />
+    <!-- 全站 C 端 AI 导购客服（悬浮按钮 + 聊天面板） -->
+    <AiAssistant />
   </div>
 </template>
 
