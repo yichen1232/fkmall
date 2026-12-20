@@ -10,13 +10,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * AIGC 服务 - 集中异常处理
- *
- * <p>约定和订单/优惠券服务一致：HTTP 一律 200，业务结果放返回体的 code 里。
- *
- * @author fk
- */
 @Slf4j
 @RestControllerAdvice(basePackages = "com.fangkuai.fk.aigc.controller")
 public class AigcExceptionControllerAdvice {
