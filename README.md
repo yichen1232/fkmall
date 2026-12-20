@@ -19,12 +19,14 @@
 | `fkmall-seckill` | 秒杀服务（Redis 预扣库存 + 分布式锁） |
 | `fkmall-ware` | 仓储服务（库存） |
 | `fkmall-third-party` | 第三方接口（OSS、短信、高德地图） |
+| `fkmall-aigc` | AIGC 服务（阿里云百炼 DashScope：文本对话、文生图） |
 | `fkmall-common` | 公共模块（ES 模型、工具类等） |
 | `RuoYi` | 后台管理服务（ruoyi-admin） |
 
 ## 技术栈
 
 - **后端**：Java 17、Spring Boot 3.3.5、Spring Cloud 2023.0.3、Spring Cloud Alibaba 2023.0.3.4、MyBatis-Plus 3.5.9、Sentinel、Seata（可启用）
+- **AI**：Spring AI 1.0.0 + Spring AI Alibaba 1.0.0.2（阿里云百炼 DashScope，仅 `fkmall-aigc` 使用）
 - **前端**：Vue 3、Vite、Pinia、Vue Router、Element Plus（管理后台）
 - **中间件**：MySQL 8.0、Redis 7、Nacos 2.4.3、RabbitMQ 3.13、Elasticsearch 8.13.4（IK 分词）、xxl-job 2.4.2
 - **部署**：Ubuntu 24.04、k3s（Kubernetes）、Traefik Ingress、cert-manager（Let's Encrypt HTTPS）、Docker Compose、私有镜像仓库 Registry
@@ -38,6 +40,7 @@
 - 优惠券领取与使用
 - 秒杀活动（Redis 库存预扣、分布式锁、MQ 异步下单）
 - 后台管理：商品、优惠券、秒杀、订单、系统管理等（RuoYi）
+- AIGC：文本对话（通义千问，带会话记忆）、文生图（通义万相），配置全部放 Nacos
 
 ## 部署与运维
 
@@ -75,6 +78,7 @@
 
 ```
 fkmall/
+├── fkmall-aigc/          # AIGC 服务（阿里云百炼）
 ├── fkmall-auth-server/   # 认证服务
 ├── fkmall-cart/          # 购物车服务
 ├── fkmall-common/        # 公共模块

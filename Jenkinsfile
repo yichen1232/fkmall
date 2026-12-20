@@ -4,6 +4,7 @@
 //   ruoyi-admin    → 单服务：只构建 RuoYi 后台
 
 def SERVICES = [
+    'fkmall-aigc',
     'fkmall-auth-server',
     'fkmall-cart',
     'fkmall-coupon',

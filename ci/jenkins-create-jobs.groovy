@@ -9,6 +9,7 @@ assert template != null : '找不到模板任务 fkmall-ci'
 
 def names = [
     'fkmall-ci',
+    'fkmall-aigc',
     'fkmall-auth-server',
     'fkmall-cart',
     'fkmall-coupon',
@@ -39,7 +40,7 @@ names.each { name ->
     } catch (Exception e) {
         println "  ${name}: 移除参数失败(${e.message})，请手动到 Configure 取消 'This project is parameterized'"
     }
-    job.setDescription(name == 'fkmall-ci' ? '全量构建：全部 11 个服务 + RuoYi' : "单服务构建：${name}")
+    job.setDescription(name == 'fkmall-ci' ? '全量构建：全部 12 个服务 + RuoYi' : "单服务构建：${name}")
     job.save()
 }
 println '=== 完成：' + names.size() + ' 个任务 ==='

@@ -146,6 +146,16 @@ spring:
             - RewritePath=/api/thirdparty/(?<segment>/?.*),/$\{segment}
           order: -100
 
+        # AIGC 服务（阿里云百炼：文本对话、文生图）。
+        # /api/aigc/chat -> /aigc/chat，/api/aigc/image -> /aigc/image，/api/aigc/ping -> /aigc/ping
+        - id: aigc_route
+          uri: lb://fkmall-aigc
+          predicates:
+            - Path=/api/aigc/**
+          filters:
+            - RewritePath=/api/(?<segment>/?.*),/$\{segment}
+          order: -100
+
         # 若依后台（已注册到 Nacos，服务名 ruoyi-admin，走注册中心负载均衡）
         # http://localhost:88/api/system/user/list -> http://ruoyi-admin/system/user/list
         # order 比上面的具体路由大一点：它是 /api/** 兜底，不能抢上面那些

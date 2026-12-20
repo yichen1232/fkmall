@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: fkmall-aigc
+  # Nacos 配置中心：Spring Cloud 2021+ 已废弃 bootstrap，必须用 spring.config.import 显式声明。
+  # 百炼 API Key、模型名、系统提示词等重要配置全部放 Nacos 的 fkmall-aigc.yaml，不进 git。
+  # 注意：本 dataId 必须先在 Nacos 建好（含 api-key），否则启动时 DashScope 自动装配会
+  # 因缺少 spring.ai.dashscope.api-key 报错，这是有意的 fail-fast。
+  config:
+    import:
+      - nacos:fkmall-aigc.yaml
+  cloud:
+    # Sentinel 控制台（流控/熔断）：控制台跑在虚拟机上，http://192.168.150.103:8858
+    sentinel:
+      transport:
+        dashboard: 192.168.150.103:8858
+        # 注册给控制台的客户端 IP：不写会取到 VPN 网卡地址，控制台回连不到
+        client-ip: 192.168.150.1
+        # 客户端端口：同一台机器上每个服务必须不同（gateway 8719 ... third-party 8729）
+        port: 8730
+      eager: true
+    nacos:
+      discovery:
+        server-addr: 192.168.150.103:8848
+      config:
+        server-addr: 192.168.150.103:8848
+        # 本地默认 public 命名空间；线上 k8s 通过环境变量
+        # SPRING_CLOUD_NACOS_CONFIG_NAMESPACE=fkmall / SPRING_CLOUD_NACOS_DISCOVERY_NAMESPACE=fkmall 覆盖。
+        # 本地如果也用了独立命名空间，把它的 ID 填到下面（或设置同名环境变量）。
+        # namespace: your-namespace-id
+
+server:
+  port: 32000
+
+logging:
+  level:
+    com.fangkuai.fk: debug

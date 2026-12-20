@@ -19,6 +19,7 @@
     <description>方块商城微服务工程</description>
 
     <modules>
+        <module>fkmall-aigc</module>
         <module>fkmall-auth-server</module>
         <module>fkmall-cart</module>
         <module>fkmall-common</module>

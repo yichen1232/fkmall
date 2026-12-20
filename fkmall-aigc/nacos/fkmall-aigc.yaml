@@ -1,0 +1,39 @@
+# ============================================================
+# Nacos 配置示例：Data ID = fkmall-aigc.yaml，Group = DEFAULT_GROUP
+# 线上命名空间 = fkmall；本地用你实际使用的命名空间
+# 配置格式选 YAML。把这份内容整段粘到 Nacos，然后替换 api-key。
+#
+# 重要：API Key 只放 Nacos，不要提交到 git，也不要写进 application.yml。
+# 建议在阿里云百炼控制台给 Key 设置用量额度/子账号最小权限。
+# ============================================================
+spring:
+  ai:
+    dashscope:
+      # 阿里云百炼控制台 -> API-KEY 管理 里创建
+      api-key: sk-请替换为阿里云百炼API-Key
+      base-url: https://dashscope.aliyuncs.com
+      chat:
+        enabled: true
+        options:
+          # 通义千问文本模型：qwen-plus / qwen-turbo / qwen-max
+          model: qwen-plus
+          temperature: 0.7
+      image:
+        enabled: true
+        options:
+          # 通义万相文生图模型：wanx2.1-t2i-turbo / wanx2.1-t2i-plus / wanx-v1
+          # 如果账号未开通该模型或没有额度，先在百炼控制台开通/换用已开通的模型
+          model: wanx2.1-t2i-turbo
+          # 宽高都配置时，SDK 会自动拼成 DashScope 的 size（宽*高）
+          width: 1024
+          height: 1024
+          n: 1
+
+fkmall:
+  aigc:
+    # 系统提示词：改人设/回答口径只改这里，重启服务生效
+    system-prompt: |
+      你是方块商城的 AI 购物助手，请用简洁、友好的中文回答用户问题。
+      不要编造不存在的商品、价格、订单或优惠信息。
+    # 每个会话保留的最大消息条数（内存记忆）
+    memory-max-messages: 20
