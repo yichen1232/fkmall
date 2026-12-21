@@ -12,7 +12,7 @@ import {
   type AigcStreamEvent,
 } from '@/api/aigc'
 import { useUserStore } from '@/stores/user'
-import { assistantOpen, closeAssistant, openAssistant, toggleAssistant } from './assistantState'
+import { assistantOpen, closeAssistant, toggleAssistant } from './assistantState'
 
 interface ChatMessage {
   id: number
@@ -282,17 +282,6 @@ watch(
 
 <template>
   <div class="aigc">
-    <button
-      v-show="!assistantOpen"
-      type="button"
-      class="aigc__launcher"
-      title="打开 AI 导购客服"
-      @click="openAssistant()"
-    >
-      <span class="aigc__launcher-icon">AI</span>
-      <span>客服</span>
-    </button>
-
     <section
       v-if="assistantOpen"
       class="panel"
@@ -447,38 +436,6 @@ watch(
 </template>
 
 <style scoped>
-.aigc__launcher {
-  position: fixed;
-  right: 20px;
-  bottom: 16px;
-  z-index: 210;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
-  color: #fff;
-  font-size: 11px;
-  box-shadow: var(--shadow-md);
-  transition: transform 0.2s, box-shadow 0.2s;
-}
-
-.aigc__launcher:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 30px rgba(225, 37, 27, 0.32);
-}
-
-.aigc__launcher-icon {
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  line-height: 1;
-}
-
 .panel {
   position: fixed;
   right: 84px;
